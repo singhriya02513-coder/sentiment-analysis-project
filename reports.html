@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Reports</title>
+  <link rel="stylesheet" href="my.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+        .model-row td { vertical-align:middle; }
+    .model-name { font-weight:700; color:var(--text); }
+    .metric-bar { display:flex; align-items:center; gap:8px; }
+    .metric-bar .bar { flex:1; }
+    .metric-val { font-size:12px; font-weight:600; width:38px; text-align:right; }
+    .export-row { display:flex; justify-content:flex-end; margin-bottom:12px; gap:8px; }
+    .platform-pill { font-size:11px; padding:3px 10px; border-radius:12px; }
+    .plt-twitter  { background:rgba(29,161,242,.15); color:#1da1f2; }
+    .plt-reddit   { background:rgba(255,69,0,.15); color:#ff4500; }
+    .plt-facebook { background:rgba(24,119,242,.15); color:#1877f2; }
+    .plt-other    { background:rgba(100,160,255,.1); color:var(--text2); }
+
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item active"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"  class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Analytics & Reports</h1>
+        <p>Model performance, post trends, and risk analytics</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔</button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>System Analytics</h2>
+        <p>Comprehensive model performance tracking and analysis trends for the past 30 days.</p>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="stat-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--green)">89.2%</div><div class="stat-strip-label">Best Model Accuracy</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--primary)">5,000</div><div class="stat-strip-label">Training Samples</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--cyan)">1,247</div><div class="stat-strip-label">Posts Analyzed</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--yellow)">82%</div><div class="stat-strip-label">Avg F1-Score</div></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Posts Analyzed Per Day</span>
+            <span class="card-badge live">30 Days</span>
+          </div>
+          <div class="chart-wrap"><canvas id="postsChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Risk Level Trend</span>
+            <span class="card-badge ai">AI Prediction</span>
+          </div>
+          <div class="chart-wrap"><canvas id="riskTrendChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Model Performance Table -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <span class="card-title">🤖 ML Model Performance Comparison</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+            <span class="card-badge ai">BERT · RoBERTa · SVM</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-Score</th>
+                <th>AUC-ROC</th>
+                <th>Dataset Size</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="modelTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Platform + Emotion breakdown -->
+      <div class="dash-grid three">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Data Sources</span></div>
+          <div class="chart-wrap" style="height:180px;"><canvas id="platformChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Emotion Distribution</span></div>
+          <div class="chart-wrap" style="height:180px;"><canvas id="emotionChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Posting Time Heatmap</span></div>
+          <div style="margin-top:8px;" id="heatmap"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+tick();setInterval(tick,1000);
+
+// ── MODEL TABLE ──
+const models=[
+  {name:'RoBERTa',    accuracy:.89, precision:.87, recall:.88, f1:.875, auc:.93, size:5000, status:'active'},
+  {name:'BERT-base',  accuracy:.87, precision:.84, recall:.86, f1:.85, auc:.91,  size:5000, status:'active'},
+  {name:'SVM-baseline',accuracy:.78,precision:.75,recall:.79, f1:.764,auc:.82,  size:5000, status:'inactive'},
+  {name:'LSTM',       accuracy:.83, precision:.81, recall:.82, f1:.815, auc:.88, size:3500, status:'testing'},
+];
+const tbody=document.getElementById('modelTable');
+tbody.innerHTML=models.map(m=>{
+  const pct=v=>Math.round(v*100)+'%';
+  const bar=(v,c)=>`<div class="metric-bar"><div class="bar"><div class="progress"><div class="progress-fill" style="width:${v*100}%;background:${c}"></div></div></div><div class="metric-val">${pct(v)}</div></div>`;
+  const sta=m.status==='active'?'<span class="card-badge live">Active</span>':m.status==='testing'?'<span class="card-badge warn">Testing</span>':'<span style="font-size:11px;color:var(--text3)">Inactive</span>';
+  return`<tr class="model-row">
+    <td><span class="model-name">${m.name}</span></td>
+    <td>${bar(m.accuracy,'var(--green)')}</td>
+    <td>${bar(m.precision,'var(--primary)')}</td>
+    <td>${bar(m.recall,'var(--cyan)')}</td>
+    <td>${bar(m.f1,'var(--yellow)')}</td>
+    <td style="font-weight:700;color:var(--green)">${pct(m.auc)}</td>
+    <td style="color:var(--text3)">${m.size.toLocaleString()}</td>
+    <td>${sta}</td>
+  </tr>`;
+}).join('');
+
+// ── CSV EXPORT ──
+function exportCSV(){
+  const rows=[['Model','Accuracy','Precision','Recall','F1','AUC-ROC','Size'],...models.map(m=>[m.name,m.accuracy,m.precision,m.recall,m.f1,m.auc,m.size])];
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv,'+encodeURIComponent(csv);a.download='model_performance.csv';a.click();
+  showToast('⬇','Exported','model_performance.csv downloaded','success');
+}
+
+// ── POSTS CHART ──
+const last30=Array.from({length:30},(_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});});
+new Chart(document.getElementById('postsChart'),{
+  type:'bar',
+  data:{labels:last30,datasets:[{label:'Posts Analyzed',data:Array.from({length:30},()=>Math.floor(Math.random()*60+20)),backgroundColor:'rgba(102,126,234,.6)',hoverBackgroundColor:'rgba(102,126,234,.9)',borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a6080',maxTicksLimit:6},grid:{color:'rgba(100,160,255,.06)'}},y:{ticks:{color:'#4a6080'},grid:{color:'rgba(100,160,255,.06)'}}}}
+});
+
+// ── RISK TREND CHART ──
+new Chart(document.getElementById('riskTrendChart'),{
+  type:'line',
+  data:{labels:last30,datasets:[
+    {label:'High',   data:Array.from({length:30},()=>Math.floor(Math.random()*10+15)),borderColor:'rgba(235,77,75,.9)', backgroundColor:'rgba(235,77,75,.1)', tension:.4,fill:true},
+    {label:'Moderate',data:Array.from({length:30},()=>Math.floor(Math.random()*20+50)),borderColor:'rgba(249,202,36,.9)',backgroundColor:'rgba(249,202,36,.05)',tension:.4,fill:true},
+    {label:'Low',   data:Array.from({length:30},()=>Math.floor(Math.random()*20+150)),borderColor:'rgba(67,233,123,.9)',backgroundColor:'rgba(67,233,123,.05)', tension:.4,fill:true},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8aa0cc',font:{size:11}}}},scales:{x:{ticks:{color:'#4a6080',maxTicksLimit:6},grid:{color:'rgba(100,160,255,.06)'}},y:{ticks:{color:'#4a6080'},grid:{color:'rgba(100,160,255,.06)'}}}}
+});
+
+// ── PLATFORM CHART ──
+new Chart(document.getElementById('platformChart'),{
+  type:'doughnut',
+  data:{labels:['Twitter','Reddit','Instagram','Other'],datasets:[{data:[38,28,22,12],backgroundColor:['rgba(29,161,242,.8)','rgba(255,69,0,.8)','rgba(193,53,132,.8)','rgba(100,160,255,.6)'],borderWidth:0}]},
+  options:{cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#8aa0cc',font:{size:10},padding:8}}},animation:{animateRotate:true}}
+});
+
+// ── EMOTION CHART ──
+new Chart(document.getElementById('emotionChart'),{
+  type:'bar',
+  data:{labels:['Sadness','Neutral','Fear','Anger','Joy','Disgust'],
+    datasets:[{data:[34,24,16,12,8,6],backgroundColor:['rgba(102,126,234,.8)','rgba(100,160,255,.5)','rgba(118,75,162,.8)','rgba(235,77,75,.7)','rgba(67,233,123,.7)','rgba(240,147,43,.7)'],borderRadius:6}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a6080'},grid:{color:'rgba(100,160,255,.06)'}},y:{ticks:{color:'#8aa0cc'},grid:{display:false}}}}
+});
+
+// ── HEATMAP (posting time) ──
+const hm=document.getElementById('heatmap');
+const hrs=['12am','3am','6am','9am','12pm','3pm','6pm','9pm'];
+hm.innerHTML=`<div style="font-size:10px;color:var(--text3);margin-bottom:6px;">Post frequency by hour (darker = more posts)</div>`;
+const grid=document.createElement('div');
+grid.style.cssText='display:grid;grid-template-columns:repeat(8,1fr);gap:3px;';
+hrs.forEach((h,i)=>{
+  const val=Math.random();
+  const c=document.createElement('div');
+  c.style.cssText=`height:28px;border-radius:3px;background:rgba(102,126,234,${val.toFixed(2)});display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;`;
+  c.innerHTML=`<span style="font-size:8px;color:rgba(255,255,255,.5)">${h}</span>`;
+  c.title=`${h} — ${Math.round(val*100)}% activity`;
+  grid.appendChild(c);
+});
+hm.appendChild(grid);
+
+function showToast(icon,title,msg,type){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');t.className=`toast ${type}`;
+  t.innerHTML=`<div class="toast-icon">${icon}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  c.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+</script>
+</body>
+</html>

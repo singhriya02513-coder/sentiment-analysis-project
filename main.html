@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mental Health Detection - Problem Statement</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --accent-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --dark-bg: #0f0f23;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-primary: #ffffff;
+            --text-secondary: #b4b4c5;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(245, 87, 108, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(79, 172, 254, 0.15) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            33% {
+                transform: translate(30px, -30px) rotate(5deg);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) rotate(-5deg);
+            }
+        }
+
+        /* Header */
+        header {
+            padding: 2rem 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Hero Section */
+        .hero {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            text-align: center;
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #b4b4c5 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero .subtitle {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            font-weight: 300;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .badge:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem 4rem;
+        }
+
+        .section {
+            margin-bottom: 4rem;
+            animation: fadeInUp 1s ease-out both;
+        }
+
+        .section:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+
+        .section:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        .section:nth-child(4) {
+            animation-delay: 0.5s;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.2);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .card h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            line-height: 1.8;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .grid-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .grid-item:hover {
+            transform: translateY(-5px);
+            border-color: rgba(79, 172, 254, 0.5);
+        }
+
+        .grid-item h4 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .grid-item p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Icon Boxes */
+        .icon-box {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        /* List Styling */
+        .styled-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .styled-list li {
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            transition: all 0.3s ease;
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .styled-list li:last-child {
+            border-bottom: none;
+        }
+
+        .styled-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: 700;
+            transition: transform 0.3s ease;
+        }
+
+        .styled-list li:hover {
+            color: var(--text-primary);
+            padding-left: 2.5rem;
+        }
+
+        .styled-list li:hover::before {
+            transform: translateX(5px);
+        }
+
+        /* Stats Section */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: scale(1.05);
+            border-color: rgba(245, 87, 108, 0.5);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--secondary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 4rem;
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1.1rem;
+            }
+
+            .section-title {
+                font-size: 1.6rem;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Scroll Animation */
+        .scroll-fade {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease;
+        }
+
+        .scroll-fade.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animation"></div>
+
+    <header>
+        <div class="logo">🧠 MentalHealth.AI</div>
+    </header>
+
+    <div class="hero">
+        <div class="badge">🎓 College Mental Health Initiative</div>
+        <h1>Early Detection of Mental Health Risks in College Students</h1>
+        <p class="subtitle">Leveraging Social Media Text Analysis and Machine Learning for Proactive Mental Health
+            Support</p>
+    </div>
+
+    <div class="container">
+        <!-- Problem Statement -->
+        <section class="section">
+            <h2 class="section-title">Problem Statement</h2>
+            <div class="card">
+                <div class="card-content">
+                    <h3>The Challenge We're Addressing</h3>
+                    <p>
+                        Traditional mental health screening methods often rely on self-reporting or clinical
+                        assessments,
+                        which may not capture early warning signs. Many students hesitate to seek help due to stigma or
+                        lack of awareness about their mental health status. There is a critical need for proactive,
+                        non-intrusive methods to identify students at risk of mental health issues before they escalate.
+                    </p>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">60%</div>
+                    <div class="stat-label">Students Experience Anxiety</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">40%</div>
+                    <div class="stat-label">Report Depression</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">75%</div>
+                    <div class="stat-label">Don't Seek Help</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Background -->
+        <section class="section scroll-fade">
+            <h2 class="section-title">Background</h2>
+            <div class="card">
+                <div class="card-content">
+                    <p>
+                        Mental health issues among college students have become a growing concern globally. The
+                        transition
+                        to college life, academic pressures, social challenges, and financial stress contribute to
+                        increased
+                        anxiety, depression, and other mental health disorders. Early detection and intervention are
+                        crucial
+                        for preventing severe mental health crises.
+                    </p>
+                    <br>
+                    <p>
+                        Social media platforms have become integral to students' daily lives, serving as spaces where
+                        they
+                        express thoughts, emotions, and experiences. The textual content shared on these platforms can
+                        provide
+                        valuable insights into users' mental and emotional states, making social media text analysis a
+                        promising
+                        approach for early mental health risk detection.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Objectives -->
+        <section class="section scroll-fade">
+            <h2 class="section-title">Project Objectives</h2>
+            <div class="grid">
+                <div class="grid-item">
+                    <div class="icon-box">🤖</div>
+                    <h4>Automated Detection System</h4>
+                    <p>Develop an automated system for analyzing social media text to detect early signs of mental
+                        health risks</p>
+                </div>
+                <div class="grid-item">
+                    <div class="icon-box">📊</div>
+                    <h4>Pattern Identification</h4>
+                    <p>Identify linguistic patterns, sentiment indicators, and behavioral markers associated with mental
+                        health concerns</p>
+                </div>
+                <div class="grid-item">
+                    <div class="icon-box">🧬</div>
+                    <h4>ML Model Development</h4>
+                    <p>Create a machine learning model capable of classifying mental health risk levels with high
+                        accuracy</p>
+                </div>
+                <div class="grid-item">
+                    <div class="icon-box">🚨</div>
+                    <h4>Early Intervention</h4>
+                    <p>Provide timely alerts to counseling services or support systems for early intervention</p>
+                </div>
+                <div class="grid-item">
+                    <div class="icon-box">🔒</div>
+                    <h4>Privacy & Ethics</h4>
+                    <p>Maintain privacy and ethical standards while processing sensitive data</p>
+                </div>
+                <div class="grid-item">
+                    <div class="icon-box">📈</div>
+                    <h4>Scalable Solution</h4>
+                    <p>Create a foundation for scalable mental health monitoring systems across institutions</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Features -->
+        <section class="section scroll-fade">
+            <h2 class="section-title">Key Features</h2>
+            <div class="card">
+                <div class="card-content">
+                    <h3>What Makes This Solution Unique</h3>
+                    <ul class="styled-list">
+                        <li>Real-time social media text analysis using advanced NLP techniques</li>
+                        <li>Multi-class risk classification (Low, Moderate, High risk levels)</li>
+                        <li>Transformer-based models (BERT, RoBERTa) for contextual understanding</li>
+                        <li>Sentiment analysis and emotion detection capabilities</li>
+                        <li>Privacy-first approach with data anonymization and encryption</li>
+                        <li>Integration with campus counseling services for immediate support</li>
+                        <li>Comprehensive dashboard for trend visualization and insights</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Expected Impact -->
+        <section class="section scroll-fade">
+            <h2 class="section-title">Expected Impact</h2>
+            <div class="grid">
+                <div class="grid-item">
+                    <h4>🎯 Early Identification</h4>
+                    <p>Identify students requiring mental health support before crises occur</p>
+                </div>
+                <div class="grid-item">
+                    <h4>📉 Crisis Reduction</h4>
+                    <p>Reduce mental health crisis incidents on campus through proactive intervention</p>
+                </div>
+                <div class="grid-item">
+                    <h4>💡 Data-Driven Insights</h4>
+                    <p>Provide valuable insights for campus counseling services to allocate resources effectively</p>
+                </div>
+                <div class="grid-item">
+                    <h4>🌍 Scalable Framework</h4>
+                    <p>Create a foundation for mental health monitoring systems that can be deployed globally</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technology Stack -->
+        <section class="section scroll-fade">
+            <h2 class="section-title">Technology Stack</h2>
+            <div class="card">
+                <div class="card-content">
+                    <h3>Cutting-Edge Tools & Frameworks</h3>
+                    <div class="grid" style="margin-top: 1.5rem;">
+                        <div class="grid-item">
+                            <h4>🐍 Python</h4>
+                            <p>Core programming language</p>
+                        </div>
+                        <div class="grid-item">
+                            <h4>🤗 Transformers</h4>
+                            <p>BERT, RoBERTa models</p>
+                        </div>
+                        <div class="grid-item">
+                            <h4>🧠 TensorFlow/PyTorch</h4>
+                            <p>Deep learning frameworks</p>
+                        </div>
+                        <div class="grid-item">
+                            <h4>📝 NLTK & spaCy</h4>
+                            <p>NLP processing libraries</p>
+                        </div>
+                        <div class="grid-item">
+                            <h4>📊 Scikit-learn</h4>
+                            <p>Machine learning toolkit</p>
+                        </div>
+                        <div class="grid-item">
+                            <h4>🐳 Docker</h4>
+                            <p>Containerization & deployment</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Mental Health Detection Project | Empowering Students Through Technology</p>
+    </footer>
+
+    <script>
+        // Scroll Animation
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.scroll-fade').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Smooth scroll for better UX
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

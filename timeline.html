@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Timeline</title>
+  <meta name="description" content="Chronological timeline of mental health risk detection events and system activity.">
+  <link rel="stylesheet" href="my.css">
+  <style>
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .filter-btn {
+      padding: 6px 16px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text2); transition: all .2s; font-family: inherit;
+    }
+    .filter-btn:hover { border-color: var(--border2); color: var(--text); background: var(--card2); }
+    .filter-btn.active { background: var(--grad1); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(102,126,234,.35); }
+    .filter-btn.f-high.active    { background: linear-gradient(135deg,#eb4d4b,#f093fb); }
+    .filter-btn.f-moderate.active{ background: linear-gradient(135deg,#f9ca24,#f0932b); }
+    .filter-btn.f-low.active     { background: linear-gradient(135deg,#43e97b,#38f9d7); }
+    .filter-btn.f-system.active  { background: linear-gradient(135deg,#4facfe,#00f2fe); }
+
+    /* ── TIMELINE LAYOUT ── */
+    .timeline-wrap { position: relative; padding-left: 32px; }
+    .timeline-wrap::before {
+      content: '';
+      position: absolute; left: 11px; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--primary), var(--cyan), var(--pink), transparent);
+      opacity: .35;
+    }
+
+    /* ── DATE GROUP ── */
+    .tl-date-group { margin-bottom: 28px; }
+    .tl-date-label {
+      font-size: 10px; font-weight: 700; color: var(--text3);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      margin-bottom: 14px; padding-left: 4px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .tl-date-label::after {
+      content: ''; flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    /* ── TIMELINE ITEM ── */
+    .tl-item {
+      display: flex; gap: 16px; margin-bottom: 14px;
+      animation: slideIn .35s ease;
+    }
+    .tl-dot-col { position: relative; flex-shrink: 0; }
+    .tl-dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid; display: flex; align-items: center;
+      justify-content: center; font-size: 10px;
+      position: absolute; left: -33px; top: 2px;
+      transition: transform .2s;
+    }
+    .tl-item:hover .tl-dot { transform: scale(1.2); }
+    .tl-dot.high     { background: rgba(235,77,75,.15); border-color: var(--red); }
+    .tl-dot.moderate { background: rgba(249,202,36,.15); border-color: var(--yellow); }
+    .tl-dot.low      { background: rgba(67,233,123,.15); border-color: var(--green); }
+    .tl-dot.system   { background: rgba(79,172,254,.15); border-color: var(--cyan); }
+    .tl-dot.crisis   { background: rgba(235,77,75,.25); border-color: #ff1744; animation: glow 1.5s ease-in-out infinite; }
+
+    .tl-card {
+      flex: 1; background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: all .25s; cursor: default;
+    }
+    .tl-card:hover { border-color: var(--border2); transform: translateX(4px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+    .tl-card.high-card     { border-left: 3px solid var(--red); }
+    .tl-card.moderate-card { border-left: 3px solid var(--yellow); }
+    .tl-card.low-card      { border-left: 3px solid var(--green); }
+    .tl-card.system-card   { border-left: 3px solid var(--cyan); }
+    .tl-card.crisis-card   { border-left: 3px solid #ff1744; background: rgba(235,77,75,.05); }
+
+    .tl-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .tl-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; }
+    .tl-meta  { font-size: 11px; color: var(--text3); margin-top: 4px; }
+    .tl-body  { font-size: 12px; color: var(--text2); line-height: 1.6; margin-top: 8px; }
+    .tl-time  { font-size: 11px; color: var(--text3); white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .tl-tags  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .tl-tag   { font-size: 10px; padding: 2px 9px; border-radius: 10px; font-weight: 600; background: var(--card2); color: var(--text3); border: 1px solid var(--border); }
+
+    /* ── STATS STRIP ── */
+    .tl-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px; }
+    .tl-stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .tl-stat-icon { font-size: 24px; flex-shrink: 0; }
+    .tl-stat-val  { font-size: 22px; font-weight: 800; }
+    .tl-stat-lbl  { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-top: 2px; }
+
+    /* ── LOAD MORE ── */
+    .load-more-wrap { text-align: center; padding: 20px 0; }
+
+    /* ── SEARCH ── */
+    .tl-search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .tl-search-row .form-input { max-width: 280px; }
+
+    /* ── EMPTY ── */
+    .tl-empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+    .tl-empty .icon { font-size: 48px; margin-bottom: 12px; opacity: .4; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item active"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"   class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Event Timeline</h1>
+        <p>Chronological log of all mental health risk events & system activity</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔<span class="badge" id="alertBadge">8</span></button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>Risk Event Timeline 📅</h2>
+        <p>Track every detection, alert, resolution, and system update in real time.</p>
+      </div>
+
+      <!-- STATS STRIP -->
+      <div class="tl-stats">
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">🚨</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--red)" id="statCrisis">3</div>
+            <div class="tl-stat-lbl">Crisis Events</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">⚠️</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--yellow)" id="statHigh">14</div>
+            <div class="tl-stat-lbl">High Risk Flags</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">✅</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--green)" id="statResolved">27</div>
+            <div class="tl-stat-lbl">Resolved Today</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">🤖</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--cyan)" id="statScans">184</div>
+            <div class="tl-stat-lbl">AI Scans Today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH + FILTER -->
+      <div class="tl-search-row">
+        <div class="input-icon-wrap" style="flex:1;max-width:300px;">
+          <span class="input-icon">🔍</span>
+          <input id="searchInput" class="form-input" type="text" placeholder="Search events…" oninput="renderTimeline()">
+        </div>
+        <select id="rangeSelect" class="form-select" style="width:auto;padding:8px 14px;" onchange="renderTimeline()">
+          <option value="all">All Time</option>
+          <option value="today" selected>Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="exportTimeline()">⬇ Export</button>
+      </div>
+
+      <div class="filter-bar">
+        <span style="font-size:12px;color:var(--text3);font-weight:600;">Filter:</span>
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All Events</button>
+        <button class="filter-btn f-high"     data-filter="high"     onclick="setFilter('high',this)">🔴 High / Crisis</button>
+        <button class="filter-btn f-moderate" data-filter="moderate" onclick="setFilter('moderate',this)">🟡 Moderate</button>
+        <button class="filter-btn f-low"      data-filter="low"      onclick="setFilter('low',this)">🟢 Low Risk</button>
+        <button class="filter-btn f-system"   data-filter="system"   onclick="setFilter('system',this)">🔵 System</button>
+      </div>
+
+      <!-- TIMELINE -->
+      <div id="timelineContainer"></div>
+
+      <div class="load-more-wrap">
+        <button class="btn btn-outline" id="loadMoreBtn" onclick="loadMore()">Load Earlier Events</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── CLOCK ──
+function tick(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+tick(); setInterval(tick,1000);
+
+// ── MOCK DATA ──
+const now = new Date();
+function daysAgo(d){ const t = new Date(now); t.setDate(t.getDate()-d); return t; }
+function hoursAgo(h){ const t = new Date(now); t.setHours(t.getHours()-h); return t; }
+
+const allEvents = [
+  // Today
+  { id:1,  ts: hoursAgo(0.1), type:'crisis',   category:'high',     icon:'🚨', title:'Crisis Alert — student_a1b2',    body:'Suicidal ideation keywords detected in 3 consecutive posts. Immediate counselor intervention required.', tags:['Crisis','BERT','Urgent'], student:'student_a1b2' },
+  { id:2,  ts: hoursAgo(0.5), type:'system',   category:'system',   icon:'🤖', title:'AI Model Retrained Successfully', body:'Ensemble model (BERT + RoBERTa) retrained on 1,240 new samples. Accuracy improved to 89.2%.', tags:['Model','AutoML'], student:null },
+  { id:3,  ts: hoursAgo(1),   type:'high',     category:'high',     icon:'⚠️', title:'High Risk Detected — student_c3d4', body:'Sentiment score dropped to -0.82. 6 negative posts in 2 hours. Alert escalated to counselor.', tags:['High Risk','Sentiment'], student:'student_c3d4' },
+  { id:4,  ts: hoursAgo(1.5), type:'resolved', category:'low',      icon:'✅', title:'Alert Resolved — student_e5f6',  body:'Counselor Dr. Sarah Johnson confirmed student is stable. Risk level downgraded to Low.', tags:['Resolved','Counselor'], student:'student_e5f6' },
+  { id:5,  ts: hoursAgo(2),   type:'moderate', category:'moderate', icon:'🟡', title:'Moderate Risk — student_g7h8',   body:'Recurring anxiety-related keywords detected. Scheduled for weekly check-in with counselor.', tags:['Moderate','Anxiety'], student:'student_g7h8' },
+  { id:6,  ts: hoursAgo(2.5), type:'system',   category:'system',   icon:'📡', title:'New Student Batch Imported',       body:'47 new student profiles imported from college database. Baseline sentiment analysis in progress.', tags:['Import','System'], student:null },
+  { id:7,  ts: hoursAgo(3),   type:'high',     category:'high',     icon:'⚠️', title:'High Risk — student_i9j0',        body:'Isolation and hopelessness theme clusters detected. Flagged for priority review.', tags:['High Risk','NLP'], student:'student_i9j0' },
+  { id:8,  ts: hoursAgo(4),   type:'resolved', category:'low',      icon:'✅', title:'Alert Resolved — student_k1l2',  body:'Intervention completed. Student reported improved mood after session with Mr. Raj Patel.', tags:['Resolved'], student:'student_k1l2' },
+  { id:9,  ts: hoursAgo(4.5), type:'moderate', category:'moderate', icon:'🟡', title:'Moderate Watch — student_m3n4',  body:'Sleep disorder and fatigue pattern emerging. Monitoring frequency increased to daily.', tags:['Moderate','Sleep'], student:'student_m3n4' },
+  { id:10, ts: hoursAgo(5),   type:'system',   category:'system',   icon:'🔄', title:'Scheduled Risk Re-Assessment',    body:'Daily batch re-assessment completed for 247 students. 23 high-risk, 61 moderate, 163 low risk profiles.', tags:['Batch','Daily'], student:null },
+  // Yesterday
+  { id:11, ts: daysAgo(1), type:'crisis',   category:'high',     icon:'🚨', title:'Crisis Alert — student_o5p6',    body:'Emergency keyword pattern identified. Campus security and counselor notified immediately.', tags:['Crisis','Emergency'], student:'student_o5p6' },
+  { id:12, ts: daysAgo(1), type:'high',     category:'high',     icon:'⚠️', title:'High Risk — student_q7r8',       body:'Academic failure stress combined with social withdrawal detected. Risk score 0.91.', tags:['High Risk','Stress'], student:'student_q7r8' },
+  { id:13, ts: daysAgo(1), type:'system',   category:'system',   icon:'📊', title:'Weekly Report Generated',         body:'Comprehensive mental health status report compiled for academic board review.', tags:['Report','Weekly'], student:null },
+  { id:14, ts: daysAgo(1), type:'moderate', category:'moderate', icon:'🟡', title:'Moderate Risk — student_s9t0',   body:'Seasonal mood changes noticed. Monitoring adjusted for winter semester pattern.', tags:['Moderate','Seasonal'], student:'student_s9t0' },
+  { id:15, ts: daysAgo(1), type:'resolved', category:'low',      icon:'✅', title:'Alert Resolved — student_u1v2',  body:'Student completed counseling program. Graduated to low-risk monitoring tier.', tags:['Resolved','Program'], student:'student_u1v2' },
+  // 2 days ago
+  { id:16, ts: daysAgo(2), type:'high',     category:'high',     icon:'⚠️', title:'High Risk — student_w3x4',       body:'Post frequency analysis shows 340% increase in negative sentiment posts overnight.', tags:['High Risk','Trend'], student:'student_w3x4' },
+  { id:17, ts: daysAgo(2), type:'system',   category:'system',   icon:'🔧', title:'System Maintenance Completed',    body:'Database optimized. Query speed improved by 34%. Backup completed successfully.', tags:['Maintenance','System'], student:null },
+  { id:18, ts: daysAgo(2), type:'moderate', category:'moderate', icon:'🟡', title:'Moderate — student_y5z6',         body:'Exam anxiety pattern detected. Peer support referral issued.', tags:['Moderate','Exam'], student:'student_y5z6' },
+];
+
+let currentFilter = 'all';
+let visibleCount = 0;
+const PAGE_SIZE = 10;
+
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  visibleCount = 0;
+  renderTimeline();
+}
+
+function getFilteredEvents(){
+  const q = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  return allEvents.filter(e => {
+    if(currentFilter !== 'all'){
+      if(currentFilter === 'high' && e.category !== 'high') return false;
+      if(currentFilter === 'moderate' && e.category !== 'moderate') return false;
+      if(currentFilter === 'low' && e.category !== 'low') return false;
+      if(currentFilter === 'system' && e.category !== 'system') return false;
+    }
+    if(q && !e.title.toLowerCase().includes(q) && !e.body.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function formatTime(ts){
+  return ts.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+function formatDate(ts){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const day   = new Date(ts); day.setHours(0,0,0,0);
+  const diff  = (today - day) / 86400000;
+  if(diff === 0) return 'Today';
+  if(diff === 1) return 'Yesterday';
+  return ts.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+}
+
+function renderTimeline(){
+  const events = getFilteredEvents();
+  const container = document.getElementById('timelineContainer');
+  if(!events.length){
+    container.innerHTML = `<div class="tl-empty"><div class="icon">🔍</div><p>No matching events found.</p></div>`;
+    document.getElementById('loadMoreBtn').style.display = 'none';
+    return;
+  }
+
+  const slice = events.slice(0, Math.max(PAGE_SIZE, visibleCount || PAGE_SIZE));
+  visibleCount = slice.length;
+
+  // Group by date
+  const groups = {};
+  slice.forEach(e => {
+    const lbl = formatDate(e.ts);
+    if(!groups[lbl]) groups[lbl] = [];
+    groups[lbl].push(e);
+  });
+
+  let html = '<div class="timeline-wrap">';
+  Object.entries(groups).forEach(([date, evts]) => {
+    html += `<div class="tl-date-group"><div class="tl-date-label">${date}</div>`;
+    evts.forEach(e => {
+      const cat = e.category === 'high' && e.type === 'crisis' ? 'crisis' : e.category;
+      const cardCls = cat + '-card';
+      html += `
+        <div class="tl-item" data-id="${e.id}">
+          <div class="tl-dot-col"><div class="tl-dot ${cat}">${e.icon}</div></div>
+          <div class="tl-card ${cardCls}">
+            <div class="tl-header">
+              <div>
+                <div class="tl-title">${e.title}</div>
+                ${e.student ? `<div class="tl-meta">👤 ${e.student}</div>` : `<div class="tl-meta">🤖 System Event</div>`}
+              </div>
+              <div class="tl-time">${formatTime(e.ts)}</div>
+            </div>
+            <div class="tl-body">${e.body}</div>
+            <div class="tl-tags">
+              ${e.tags.map(t => `<span class="tl-tag">${t}</span>`).join('')}
+              ${e.student ? `<span class="pill ${cat === 'crisis' ? 'crisis' : cat === 'high' ? 'high' : cat === 'moderate' ? 'moderate' : 'low'}" style="font-size:10px;">${cat.toUpperCase()}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+
+  container.innerHTML = html;
+  document.getElementById('loadMoreBtn').style.display = events.length > slice.length ? '' : 'none';
+}
+
+function loadMore(){
+  visibleCount += PAGE_SIZE;
+  renderTimeline();
+}
+
+function exportTimeline(){
+  const events = getFilteredEvents();
+  const rows = [['Time','Type','Title','Student','Tags']];
+  events.forEach(e => rows.push([
+    e.ts.toLocaleString(), e.type, e.title, e.student||'System', e.tags.join('; ')
+  ]));
+  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'timeline_export.csv';
+  a.click();
+  showToast('success','✅ Export Ready','Timeline exported as CSV.');
+}
+
+function showToast(type, title, msg){
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<div class="toast-icon">${type==='success'?'✅':'⚠️'}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+}
+
+// ── LIVE PULSE: add new event every 30s ──
+let liveId = 1000;
+setInterval(()=>{
+  const names = ['student_aa01','student_bb02','student_cc03','student_dd04'];
+  const types = ['high','moderate','system'];
+  const type  = types[Math.floor(Math.random()*types.length)];
+  const student = type !== 'system' ? names[Math.floor(Math.random()*names.length)] : null;
+  allEvents.unshift({
+    id: liveId++, ts: new Date(), type, category: type,
+    icon: type==='high'?'⚠️':type==='moderate'?'🟡':'📡',
+    title: type==='high' ? `⚡ Live — High Risk Detected (${student})` : type==='moderate' ? `Live — Moderate Watch (${student})` : 'Live — System Scan Complete',
+    body: type==='high' ? 'Real-time NLP analysis flagged this student for counselor review.' : type==='moderate' ? 'Sentiment dipped below threshold. Monitoring increased.' : 'Automated batch scan completed successfully.',
+    tags: ['Live',type.charAt(0).toUpperCase()+type.slice(1)], student
+  });
+  renderTimeline();
+  document.getElementById('statScans').textContent = parseInt(document.getElementById('statScans').textContent)+1;
+}, 30000);
+
+// ── INIT ──
+renderTimeline();
+</script>
+</body>
+</html>

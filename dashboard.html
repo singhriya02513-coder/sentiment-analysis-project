@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Dashboard</title>
+  <link rel="stylesheet" href="my.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .quick-links { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 16px; }
+    .quick-link {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px; border-radius: var(--radius2);
+      background: var(--card2); border: 1px solid var(--border);
+      text-decoration: none; color: var(--text2);
+      transition: all .25s;
+    }
+    .quick-link:hover { border-color: var(--border2); color: var(--text); transform: translateY(-2px); }
+    .quick-link .ql-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink:0; }
+    .quick-link .ql-label { font-size: 12px; font-weight: 600; }
+    .activity-feed { display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto; }
+    .activity-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(100,160,255,.06); }
+    .activity-row:last-child { border-bottom: none; }
+    .act-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .act-text { flex: 1; font-size: 12px; color: var(--text2); }
+    .act-text strong { color: var(--text); }
+    .act-time { font-size: 10px; color: var(--text3); white-space: nowrap; }
+    .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+    .donut-center .dc-val { font-size: 28px; font-weight: 800; color: var(--red); }
+    .donut-center .dc-label { font-size: 10px; color: var(--text3); }
+    .donut-wrap { position: relative; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item active"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"   class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Overview Dashboard</h1>
+        <p>Early Detection of Mental Health Risks — Live Monitoring</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔<span class="badge" id="alertBadge">0</span></button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>Good Morning Riya,Asra</h2>
+        <p>Here's today's mental health monitoring summary across all monitored students.</p>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid">
+        <div class="kpi-card c1">
+          <div class="kpi-label">Total Students</div>
+          <div class="kpi-value v1" id="kpiStudents">—</div>
+          <div class="kpi-sub">↑ 3 added this week</div>
+          <div class="kpi-icon">🎓</div>
+        </div>
+        <div class="kpi-card c2">
+          <div class="kpi-label">High-Risk Students</div>
+          <div class="kpi-value v2" id="kpiHigh">—</div>
+          <div class="kpi-sub">Needs immediate attention</div>
+          <div class="kpi-icon">⚠️</div>
+        </div>
+        <div class="kpi-card c3">
+          <div class="kpi-label">Unresolved Alerts</div>
+          <div class="kpi-value v3" id="kpiAlerts">—</div>
+          <div class="kpi-sub">Pending counselor review</div>
+          <div class="kpi-icon">🚨</div>
+        </div>
+        <div class="kpi-card c4">
+          <div class="kpi-label">Model Accuracy</div>
+          <div class="kpi-value v4" id="kpiAccuracy">—</div>
+          <div class="kpi-sub">BERT + RoBERTa ensemble</div>
+          <div class="kpi-icon">🤖</div>
+        </div>
+      </div>
+
+      <!-- ROW 1: Sentiment chart + Risk donut -->
+      <div class="dash-grid wide">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Sentiment Trend (Last 7 Days)</span>
+            <span class="card-badge live">Live</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="sentimentChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Risk Distribution</span>
+            <span class="card-badge ai">AI Model</span>
+          </div>
+          <div class="chart-wrap donut-wrap" style="height:180px;">
+            <canvas id="riskChart"></canvas>
+            <div class="donut-center">
+              <div class="dc-val" id="highPct">—</div>
+              <div class="dc-label">High Risk</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:12px;justify-content:center;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;"></span>High</div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);display:inline-block;"></span>Moderate</div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block;"></span>Low</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW 2: Recent alerts table + Activity feed -->
+      <div class="dash-grid wide">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Unresolved Alerts</span>
+            <a href="alerts.html" class="btn btn-outline btn-sm">View All</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Type</th><th>Severity</th><th>Time</th><th></th></tr></thead>
+              <tbody id="alertsTable">
+                <tr><td colspan="5" style="text-align:center;color:var(--text3);padding:24px;">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Activity Feed</span>
+          </div>
+          <div class="activity-feed" id="activityFeed"></div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title" style="margin-bottom:4px;">Quick Access</div>
+        <div class="quick-links">
+          <a href="chatbot.html" class="quick-link">
+            <div class="ql-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)">💬</div>
+            <div><div class="ql-label">AI Support Chatbot</div><div style="font-size:11px;color:var(--text3)">Mental health Q&A</div></div>
+          </a>
+          <a href="students.html" class="quick-link">
+            <div class="ql-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">🎓</div>
+            <div><div class="ql-label">Student Monitor</div><div style="font-size:11px;color:var(--text3)">View all students</div></div>
+          </a>
+          <a href="reports.html" class="quick-link">
+            <div class="ql-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c)">📈</div>
+            <div><div class="ql-label">Analytics Reports</div><div style="font-size:11px;color:var(--text3)">Model performance</div></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = 'http://localhost:8000';
+
+// ── CLOCK ──
+function tick(){
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick(); setInterval(tick,1000);
+
+// ── ACTIVITY FEED (simulated) ──
+const activities=[
+  {color:'var(--red)',   text:'<strong>student_a1b2</strong> flagged as high-risk', time:'2 min ago'},
+  {color:'var(--green)', text:'Alert resolved by <strong>Dr. Sarah Johnson</strong>', time:'15 min ago'},
+  {color:'var(--primary)',text:'New post analyzed for <strong>student_c3d4</strong>', time:'28 min ago'},
+  {color:'var(--yellow)',text:'Moderate risk detected for <strong>student_e5f6</strong>', time:'1 hr ago'},
+  {color:'var(--cyan)',  text:'Model retrained — accuracy <strong>89.2%</strong>', time:'3 hrs ago'},
+  {color:'var(--green)', text:'Alert resolved by <strong>Mr. Raj Patel</strong>', time:'5 hrs ago'},
+];
+const feed=document.getElementById('activityFeed');
+activities.forEach(a=>{
+  feed.innerHTML+=`<div class="activity-row">
+    <div class="act-dot" style="background:${a.color}"></div>
+    <div class="act-text">${a.text}</div>
+    <div class="act-time">${a.time}</div>
+  </div>`;
+});
+
+// ── LOAD DASHBOARD STATS ──
+async function loadDashboard(){
+  try{
+    const res=await fetch(`${API}/api/dashboard`);
+    const d=await res.json();
+    document.getElementById('kpiStudents').textContent=d.total_students;
+    document.getElementById('kpiAlerts').textContent=d.unresolved_alerts;
+    document.getElementById('alertBadge').textContent=d.unresolved_alerts;
+    document.getElementById('kpiAccuracy').textContent=(d.model_accuracy*100).toFixed(1)+'%';
+    const high=(d.risk_distribution||[]).find(r=>r.risk_level==='high');
+    document.getElementById('kpiHigh').textContent=high? high.count:'0';
+    buildRiskChart(d.risk_distribution||[]);
+  }catch{
+    // Fallback demo data
+    document.getElementById('kpiStudents').textContent='247';
+    document.getElementById('kpiAlerts').textContent='8';
+    document.getElementById('alertBadge').textContent='8';
+    document.getElementById('kpiAccuracy').textContent='88.7%';
+    document.getElementById('kpiHigh').textContent='23';
+    document.getElementById('highPct').textContent='23';
+    buildRiskChart([{risk_level:'high',count:23},{risk_level:'moderate',count:61},{risk_level:'low',count:163}]);
+  }
+}
+
+// ── LOAD ALERTS TABLE ──
+async function loadAlerts(){
+  try{
+    const res=await fetch(`${API}/api/alerts`);
+    const alerts=await res.json();
+    const tbody=document.getElementById('alertsTable');
+    if(!alerts.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:24px;">No unresolved alerts 🎉</td></tr>';return;}
+    tbody.innerHTML=alerts.slice(0,5).map(a=>`
+      <tr>
+        <td><strong style="color:var(--text)">${a.username}</strong></td>
+        <td><span class="pill ${a.alert_type.includes('crisis')?'crisis':a.alert_type.includes('high')?'high':'moderate'}">${a.alert_type.replace('_',' ')}</span></td>
+        <td><span class="pill high">HIGH</span></td>
+        <td style="color:var(--text3)">${timeAgo(a.created_at)}</td>
+        <td><a href="alerts.html" class="btn btn-outline btn-sm">View</a></td>
+      </tr>`).join('');
+  }catch{
+    // Demo fallback
+    document.getElementById('alertsTable').innerHTML=`
+      <tr><td><strong style="color:var(--text)">student_a1b2</strong></td><td><span class="pill crisis">crisis</span></td><td><span class="pill high">HIGH</span></td><td style="color:var(--text3)">2 min ago</td><td><a href="alerts.html" class="btn btn-outline btn-sm">View</a></td></tr>
+      <tr><td><strong style="color:var(--text)">student_c3d4</strong></td><td><span class="pill high">high risk</span></td><td><span class="pill high">HIGH</span></td><td style="color:var(--text3)">1 hr ago</td><td><a href="alerts.html" class="btn btn-outline btn-sm">View</a></td></tr>
+      <tr><td><strong style="color:var(--text)">student_f7g8</strong></td><td><span class="pill moderate">moderate watch</span></td><td><span class="pill moderate">MOD</span></td><td style="color:var(--text3)">3 hrs ago</td><td><a href="alerts.html" class="btn btn-outline btn-sm">View</a></td></tr>`;
+  }
+}
+
+// ── CHARTS ──
+function buildRiskChart(data){
+  const high    =data.find(r=>r.risk_level==='high')?.count||23;
+  const moderate=data.find(r=>r.risk_level==='moderate')?.count||61;
+  const low     =data.find(r=>r.risk_level==='low')?.count||163;
+  const total   =high+moderate+low;
+  document.getElementById('highPct').textContent=Math.round(high/total*100)+'%';
+  new Chart(document.getElementById('riskChart'),{
+    type:'doughnut',
+    data:{labels:['High','Moderate','Low'],datasets:[{data:[high,moderate,low],backgroundColor:['rgba(224,85,119,.90)','rgba(224,154,42,.90)','rgba(46,204,136,.90)'],borderWidth:0,hoverOffset:8}]},
+    options:{cutout:'72%',plugins:{legend:{display:false}},animation:{animateRotate:true}}
+  });
+}
+
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+new Chart(document.getElementById('sentimentChart'),{
+  type:'line',
+  data:{
+    labels:days,
+    datasets:[
+      {label:'Avg Sentiment',data:[-0.1,-0.3,-0.2,-0.5,-0.4,-0.25,-0.35],borderColor:'rgba(32,200,160,1)',backgroundColor:'rgba(32,200,160,.10)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#20c8a0'},
+      {label:'High-Risk Posts',data:[2,5,3,9,7,4,6],borderColor:'rgba(224,85,119,.9)',backgroundColor:'rgba(224,85,119,.10)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#e05577',yAxisID:'y2'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8aa0cc',font:{size:11}}}},
+    scales:{
+      x:{ticks:{color:'#3d6458'},grid:{color:'rgba(32,200,160,.07)'}},
+      y:{ticks:{color:'#3d6458'},grid:{color:'rgba(32,200,160,.07)'}},
+      y2:{position:'right',ticks:{color:'#3d6458'},grid:{display:false}}
+    }
+  }
+});
+
+function timeAgo(ts){
+  const diff=(Date.now()-new Date(ts))/1000;
+  if(diff<60) return Math.floor(diff)+'s ago';
+  if(diff<3600) return Math.floor(diff/60)+'m ago';
+  return Math.floor(diff/3600)+'h ago';
+}
+
+loadDashboard();
+loadAlerts();
+</script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Profile</title>
+  <link rel="stylesheet" href="my.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .profile-layout { display:grid; grid-template-columns:300px 1fr; gap:20px; }
+    .profile-card-left { display:flex; flex-direction:column; gap:16px; }
+    .profile-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
+    .profile-center { display:flex; flex-direction:column; align-items:center; text-align:center; }
+    .avatar-ring { width:96px; height:96px; border-radius:50%; background:var(--grad1); display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:700; color:#fff; box-shadow:0 8px 24px rgba(102,126,234,.4); margin-bottom:14px; position:relative; }
+    .avatar-ring .edit-overlay { position:absolute; inset:0; border-radius:50%; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; font-size:18px; cursor:pointer; }
+    .avatar-ring:hover .edit-overlay { display:flex; }
+    .badge-role { font-size:11px; padding:4px 14px; border-radius:20px; background:rgba(102,126,234,.15); color:var(--primary); border:1px solid rgba(102,126,234,.3); margin-top:8px; }
+    .profile-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+    .ps-item { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius2); padding:12px; text-align:center; }
+    .ps-val { font-size:22px; font-weight:800; margin-bottom:2px; }
+    .ps-lbl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+    .activity-log { display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; }
+    .log-item { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:1px solid rgba(100,160,255,.06); }
+    .log-item:last-child { border-bottom:none; }
+    .log-icon { font-size:16px; flex-shrink:0; }
+    .log-text { flex:1; font-size:12px; color:var(--text2); }
+    .log-text strong { color:var(--text); }
+    .log-time { font-size:10px; color:var(--text3); white-space:nowrap; }
+    .save-bar { display:flex; gap:10px; margin-top:20px; padding-top:20px; border-top:1px solid var(--border); }
+    .tab-group { display:flex; gap:0; border-radius:var(--radius2); overflow:hidden; border:1px solid var(--border); margin-bottom:20px; width:fit-content; }
+    .tab-group .tab { padding:8px 20px; font-size:13px; font-weight:600; cursor:pointer; background:transparent; border:none; color:var(--text2); font-family:inherit; transition:all .2s; }
+    .tab-group .tab.active { background:var(--grad1); color:#fff; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .notification-item { display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid rgba(100,160,255,.06); }
+    .notification-item:last-child { border-bottom:none; }
+    .notif-label { font-size:13px; color:var(--text); }
+    .notif-desc  { font-size:11px; color:var(--text3); margin-top:2px; }
+    .toggle { position:relative; width:42px; height:22px; flex-shrink:0; }
+    .toggle input { opacity:0; width:0; height:0; }
+    .toggle-slider { position:absolute; inset:0; background:var(--bg3); border:1px solid var(--border); border-radius:22px; cursor:pointer; transition:.3s; }
+    .toggle input:checked + .toggle-slider { background:var(--grad1); border-color:var(--primary); }
+    .toggle-slider::before { content:''; position:absolute; width:16px; height:16px; left:2px; top:2px; background:#fff; border-radius:50%; transition:.3s; }
+    .toggle input:checked + .toggle-slider::before { transform:translateX(20px); }
+    @media(max-width:900px){ .profile-layout{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"  class="nav-item active"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>My Profile</h1>
+        <p>Manage your account, preferences, and notification settings</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔</button>
+          <div class="avatar-btn">RS</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>Account Settings</h2>
+        <p>Your profile is visible to other counselors in the system.</p>
+      </div>
+
+      <div class="profile-layout">
+        <!-- LEFT COLUMN -->
+        <div class="profile-card-left">
+          <!-- Avatar + name card -->
+          <div class="profile-card">
+            <div class="profile-center">
+              <div class="avatar-ring">
+                <span id="avatarInitials">RS</span>
+                <div class="edit-overlay" onclick="document.getElementById('avatarInput').click()">✏️</div>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none">
+              </div>
+              <div class="profile-name" id="displayName">Dr. Riya</div>
+              <div class="profile-role" id="displayRole">Senior Mental Health Counselor</div>
+              <div class="badge-role">🏥 Student Wellness Dept.</div>
+              <div class="profile-stats">
+                <div class="ps-item"><div class="ps-val" style="color:var(--green)">47</div><div class="ps-lbl">Alerts Resolved</div></div>
+                <div class="ps-item"><div class="ps-val" style="color:var(--primary)">128</div><div class="ps-lbl">Students Monitored</div></div>
+                <div class="ps-item"><div class="ps-val" style="color:var(--yellow)">24</div><div class="ps-lbl">Days Active</div></div>
+                <div class="ps-item"><div class="ps-val" style="color:var(--cyan)">3</div><div class="ps-lbl">Crisis Handled</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Log -->
+          <div class="profile-card">
+            <div class="card-title" style="margin-bottom:14px;">Recent Activity</div>
+            <div class="activity-log" id="activityLog"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div>
+          <div class="tab-group">
+            <button class="tab active" onclick="switchTab('info',this)">Personal Info</button>
+            <button class="tab" onclick="switchTab('notif',this)">Notifications</button>
+            <button class="tab" onclick="switchTab('security',this)">Security</button>
+          </div>
+
+          <!-- PERSONAL INFO TAB -->
+          <div class="profile-card tab-panel active" id="tab-info">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div class="form-group">
+                <label>First Name</label>
+                <input type="text" class="form-input" id="firstName" value="Riya">
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <input type="text" class="form-input" id="lastName" value="Singh">
+              </div>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" class="form-input" id="email" value="riya.singh@college.edu">
+              </div>
+              <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" class="form-input" id="phone" value="555-0199">
+              </div>
+              <div class="form-group">
+                <label>Department</label>
+                <select class="form-select" id="dept">
+                  <option selected>Student Wellness</option>
+                  <option>Mental Health Services</option>
+                  <option>Psychology</option>
+                  <option>Administration</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Role / Title</label>
+                <input type="text" class="form-input" id="role" value="Senior Mental Health Counselor">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Bio</label>
+              <textarea class="form-textarea" id="bio" rows="3">Specializing in early detection and intervention for college student mental health. 5+ years experience in campus counseling.</textarea>
+            </div>
+            <div class="form-group">
+              <label>Institution</label>
+              <input type="text" class="form-input" id="institution" value="State University">
+            </div>
+            <div class="save-bar">
+              <button class="btn btn-primary" onclick="saveProfile()">💾 Save Changes</button>
+              <button class="btn btn-outline" onclick="loadProfile()">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- NOTIFICATIONS TAB -->
+          <div class="profile-card tab-panel" id="tab-notif">
+            <div id="notifList"></div>
+            <div class="save-bar">
+              <button class="btn btn-primary" onclick="saveNotifications()">💾 Save Preferences</button>
+            </div>
+          </div>
+
+          <!-- SECURITY TAB -->
+          <div class="profile-card tab-panel" id="tab-security">
+            <div class="form-group">
+              <label>Current Password</label>
+              <input type="password" class="form-input" placeholder="Enter current password">
+            </div>
+            <div class="form-group">
+              <label>New Password</label>
+              <input type="password" class="form-input" id="newPass" placeholder="At least 8 characters">
+            </div>
+            <div class="form-group">
+              <label>Confirm New Password</label>
+              <input type="password" class="form-input" id="confPass" placeholder="Repeat new password">
+            </div>
+            <div class="form-group">
+              <label>Two-Factor Authentication</label>
+              <label class="toggle"><input type="checkbox" id="t2fa" checked><span class="toggle-slider"></span></label>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px;">Adds an extra layer of security via email OTP on login.</div>
+            </div>
+
+            <div class="profile-card" style="background:var(--bg3);margin-top:16px;">
+              <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px;">Active Sessions</div>
+              <div style="display:flex;flex-direction:column;gap:10px;" id="sessions"></div>
+            </div>
+
+            <div class="save-bar">
+              <button class="btn btn-primary" onclick="changePw()">🔒 Change Password</button>
+              <button class="btn btn-danger" onclick="showToast('🚪','Logged Out','All other sessions terminated','warn')">Logout Other Devices</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+tick();setInterval(tick,1000);
+
+// ── TABS ──
+function switchTab(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+// ── NOTIFICATIONS ──
+const notifItems=[
+  {id:'n1',label:'Crisis Alerts',desc:'Immediate notification when crisis-level risk is detected',default:true},
+  {id:'n2',label:'High-Risk Alerts',desc:'Notified when a student crosses high-risk threshold',default:true},
+  {id:'n3',label:'Moderate Watch Alerts',desc:'Weekly digest of moderate-risk students',default:false},
+  {id:'n4',label:'System Reports',desc:'Weekly analytics and model performance summary',default:true},
+  {id:'n5',label:'New Student Added',desc:'Notified when a new student profile is created',default:false},
+  {id:'n6',label:'Alert Resolved by Others',desc:'When a colleague resolves an alert you flagged',default:true},
+];
+const nl=document.getElementById('notifList');
+nl.innerHTML=notifItems.map(n=>`
+  <div class="notification-item">
+    <div><div class="notif-label">${n.label}</div><div class="notif-desc">${n.desc}</div></div>
+    <label class="toggle"><input type="checkbox" id="${n.id}" ${n.default?'checked':''}><span class="toggle-slider"></span></label>
+  </div>`).join('');
+
+// ── ACTIVITY LOG ──
+const actLog=[
+  {icon:'✅',text:'Resolved alert for <strong>student_a1b2</strong>',time:'2m ago'},
+  {icon:'👁️',text:'Viewed profile of <strong>student_c3d4</strong>',time:'18m ago'},
+  {icon:'🔍',text:'Analyzed post for <strong>student_e5f6</strong>',time:'1h ago'},
+  {icon:'💬',text:'Logged into AI Chatbot session',time:'2h ago'},
+  {icon:'📊',text:'Generated weekly analytics report',time:'Yesterday'},
+  {icon:'✅',text:'Resolved high-risk alert (crisis level)',time:'2 days ago'},
+];
+document.getElementById('activityLog').innerHTML=actLog.map(a=>`
+  <div class="log-item">
+    <div class="log-icon">${a.icon}</div>
+    <div class="log-text">${a.text}</div>
+    <div class="log-time">${a.time}</div>
+  </div>`).join('');
+
+// ── SESSIONS ──
+const sess=[
+  {device:'Chrome on Windows 11',location:'Mumbai, IN',active:true},
+  {device:'Safari on iPhone 15',location:'Delhi, IN',active:false},
+];
+document.getElementById('sessions').innerHTML=sess.map(s=>`
+  <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius:var(--radius2);padding:10px 14px;">
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--text)">${s.device}</div>
+      <div style="font-size:10px;color:var(--text3)">${s.location}</div>
+    </div>
+    ${s.active?'<span class="card-badge live">Current</span>':'<button class="btn btn-danger btn-sm" onclick="showToast(\'🚪\',\'Session ended\',\'Device logged out\',\'warn\')">End</button>'}
+  </div>`).join('');
+
+// ── SAVE / LOAD ──
+const PROFILE_KEY='mh_profile';
+function saveProfile(){
+  const d={firstName:document.getElementById('firstName').value,lastName:document.getElementById('lastName').value,email:document.getElementById('email').value,phone:document.getElementById('phone').value,role:document.getElementById('role').value,bio:document.getElementById('bio').value,institution:document.getElementById('institution').value};
+  localStorage.setItem(PROFILE_KEY,JSON.stringify(d));
+  document.getElementById('displayName').textContent=`Dr. ${d.firstName} ${d.lastName}`;
+  document.getElementById('displayRole').textContent=d.role;
+  const initials=(d.firstName[0]||'?')+(d.lastName[0]||'?');
+  document.getElementById('avatarInitials').textContent=initials;
+  showToast('✅','Profile Saved','Your changes have been saved.','success');
+}
+function loadProfile(){
+  const d=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');
+  if(d.firstName){document.getElementById('firstName').value=d.firstName;document.getElementById('lastName').value=d.lastName;document.getElementById('email').value=d.email||'';document.getElementById('phone').value=d.phone||'';document.getElementById('role').value=d.role||'';document.getElementById('bio').value=d.bio||'';document.getElementById('institution').value=d.institution||'';document.getElementById('displayName').textContent=`Dr. ${d.firstName} ${d.lastName}`;document.getElementById('displayRole').textContent=d.role;document.getElementById('avatarInitials').textContent=(d.firstName[0]||'?')+(d.lastName[0]||'?');}
+}
+function saveNotifications(){showToast('🔔','Preferences Saved','Notification settings updated.','success');}
+function changePw(){
+  const np=document.getElementById('newPass').value;
+  const cp=document.getElementById('confPass').value;
+  if(!np){showToast('❌','Error','Please enter a new password.','error');return;}
+  if(np!==cp){showToast('❌','Mismatch','Passwords do not match.','error');return;}
+  showToast('🔒','Password Changed','Your password has been updated.','success');
+  document.getElementById('newPass').value='';document.getElementById('confPass').value='';
+}
+function showToast(icon,title,msg,type='success'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');t.className=`toast ${type}`;
+  t.innerHTML=`<div class="toast-icon">${icon}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  c.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+loadProfile();
+</script>
+</body>
+</html>
+
+
+    .model-row td { vertical-align:middle; }
+    .model-name { font-weight:700; color:var(--text); }
+    .metric-bar { display:flex; align-items:center; gap:8px; }
+    .metric-bar .bar { flex:1; }
+    .metric-val { font-size:12px; font-weight:600; width:38px; text-align:right; }
+    .export-row { display:flex; justify-content:flex-end; margin-bottom:12px; gap:8px; }
+    .platform-pill { font-size:11px; padding:3px 10px; border-radius:12px; }
+    .plt-twitter  { background:rgba(29,161,242,.15); color:#1da1f2; }
+    .plt-reddit   { background:rgba(255,69,0,.15); color:#ff4500; }
+    .plt-facebook { background:rgba(24,119,242,.15); color:#1877f2; }
+    .plt-other    { background:rgba(100,160,255,.1); color:var(--text2); }

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Students</title>
+  <link rel="stylesheet" href="my.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+    .filter-btn { padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--card2); color:var(--text2); transition:all .2s; font-family:inherit; }
+    .filter-btn:hover,.filter-btn.active { background:var(--grad1); color:#fff; border-color:transparent; }
+    .student-row td:first-child { font-weight:600; color:var(--text); }
+    .score-bar { display:flex; align-items:center; gap:8px; }
+    .score-bar .bar { flex:1; }
+    .score-val { font-size:11px; color:var(--text3); width:32px; text-align:right; }
+    .emotion-tag { font-size:11px; padding:2px 8px; border-radius:12px; background:rgba(255,255,255,.07); color:var(--text2); }
+    /* MODAL */
+    .student-modal-body { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+    .stat-item { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius2); padding:14px; text-align:center; }
+    .stat-item .val { font-size:20px; font-weight:700; margin-bottom:4px; }
+    .stat-item .lbl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+    .chart-row { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item active"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"  class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Student Monitor</h1>
+        <p>Real-time risk assessment for all monitored students</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔</button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>All Students</h2>
+        <p>Browse, search or filter by risk level to identify students needing attention.</p>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+        <div class="kpi-card c1"><div class="kpi-label">Total Monitored</div><div class="kpi-value v1" id="ksTotal">247</div><div class="kpi-icon">🎓</div></div>
+        <div class="kpi-card c2"><div class="kpi-label">High Risk</div><div class="kpi-value v2" id="ksHigh">23</div><div class="kpi-icon">⚠️</div></div>
+        <div class="kpi-card c3"><div class="kpi-label">Moderate Risk</div><div class="kpi-value v3" id="ksMod">61</div><div class="kpi-icon">📊</div></div>
+        <div class="kpi-card c4"><div class="kpi-label">Low Risk</div><div class="kpi-value v4" id="ksLow">163</div><div class="kpi-icon">✅</div></div>
+      </div>
+
+      <div class="card">
+        <!-- Search + Filter -->
+        <div class="filter-bar">
+          <div class="input-icon-wrap" style="flex:1;min-width:220px;">
+            <span class="input-icon">🔍</span>
+            <input type="text" class="form-input" id="searchInput" placeholder="Search by student ID or department…" oninput="filterStudents()">
+          </div>
+          <button class="filter-btn active" data-risk="all"      onclick="setFilter('all',this)">All</button>
+          <button class="filter-btn"         data-risk="high"     onclick="setFilter('high',this)">High Risk</button>
+          <button class="filter-btn"         data-risk="moderate" onclick="setFilter('moderate',this)">Moderate</button>
+          <button class="filter-btn"         data-risk="low"      onclick="setFilter('low',this)">Low Risk</button>
+          <select class="form-select" id="deptFilter" style="width:160px;padding:6px 10px;" onchange="filterStudents()">
+            <option value="">All Departments</option>
+            <option>Computer Science</option>
+            <option>Psychology</option>
+            <option>Engineering</option>
+            <option>Arts</option>
+            <option>Business</option>
+          </select>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Department</th>
+                <th>Age Group</th>
+                <th>Risk Level</th>
+                <th>Sentiment Score</th>
+                <th>Emotion</th>
+                <th>Last Activity</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentTable"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" style="display:none;">
+            <div class="icon">🔍</div>
+            <p>No students match your filter.</p>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;">
+          <div style="font-size:12px;color:var(--text3)" id="pageInfo">Showing 0 students</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="changePage(-1)" id="prevBtn">← Prev</button>
+            <button class="btn btn-outline btn-sm" onclick="changePage(1)"  id="nextBtn">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT DETAIL MODAL -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Student Details</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-danger btn-sm" onclick="closeModal()">Close</button>
+      <a href="alerts.html" class="btn btn-primary btn-sm">View Alerts</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+tick();setInterval(tick,1000);
+
+const emotions=['sadness','neutral','anger','fear','joy','disgust','surprise'];
+const depts=['Computer Science','Psychology','Engineering','Arts','Business'];
+const ages=['18-20','21-23','24-25'];
+
+function randFloat(a,b){return +(Math.random()*(b-a)+a).toFixed(2);}
+function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+
+// Generate demo students
+const students=Array.from({length:60},(_,i)=>{
+  const r=Math.random();
+  const risk=r<0.09?'high':r<0.35?'moderate':'low';
+  const sent=risk==='high'?randFloat(-0.9,-0.4):risk==='moderate'?randFloat(-0.4,0):randFloat(0,0.6);
+  return{
+    id:`student_${Math.random().toString(36).substr(2,4)}`,
+    dept:depts[i%depts.length],
+    age:ages[i%ages.length],
+    risk,
+    sentiment:sent,
+    emotion:emotions[Math.floor(Math.random()*emotions.length)],
+    lastAct:daysAgo(Math.floor(Math.random()*7)),
+    posts:Math.floor(Math.random()*40)+5
+  };
+});
+
+let currentFilter='all', currentPage=0, perPage=10;
+
+function setFilter(risk,btn){
+  currentFilter=risk;currentPage=0;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  filterStudents();
+}
+
+function filterStudents(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const dept=document.getElementById('deptFilter').value;
+  const filtered=students.filter(s=>{
+    const matchRisk=currentFilter==='all'||s.risk===currentFilter;
+    const matchQ=!q||s.id.includes(q)||(s.dept.toLowerCase().includes(q));
+    const matchDept=!dept||s.dept===dept;
+    return matchRisk&&matchQ&&matchDept;
+  });
+  renderTable(filtered);
+}
+
+function renderTable(data){
+  const start=currentPage*perPage;
+  const page=data.slice(start,start+perPage);
+  const tbody=document.getElementById('studentTable');
+  const empty=document.getElementById('emptyState');
+  document.getElementById('pageInfo').textContent=`Showing ${start+1}–${Math.min(start+perPage,data.length)} of ${data.length} students`;
+  document.getElementById('prevBtn').disabled=currentPage===0;
+  document.getElementById('nextBtn').disabled=start+perPage>=data.length;
+  if(!page.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=page.map(s=>{
+    const sc=Math.abs(s.sentiment);
+    const barColor=s.risk==='high'?'var(--red)':s.risk==='moderate'?'var(--yellow)':'var(--green)';
+    return`<tr class="student-row" style="cursor:pointer" onclick='openModal(${JSON.stringify(s)})'>
+      <td>${s.id}</td>
+      <td>${s.dept}</td>
+      <td>${s.age}</td>
+      <td><span class="pill ${s.risk}">${s.risk}</span></td>
+      <td>
+        <div class="score-bar">
+          <div class="bar"><div class="progress"><div class="progress-fill" style="width:${sc*100}%;background:${barColor}"></div></div></div>
+          <div class="score-val">${s.sentiment}</div>
+        </div>
+      </td>
+      <td><span class="emotion-tag">${s.emotion}</span></td>
+      <td style="color:var(--text3)">${s.lastAct}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openModal(${JSON.stringify(s).replace(/'/g,'&#39;')})">Details</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function changePage(dir){
+  currentPage+=dir;filterStudents();
+}
+
+function openModal(s){
+  document.getElementById('modalTitle').textContent=`Student: ${s.id}`;
+  const sentColor=s.risk==='high'?'var(--red)':s.risk==='moderate'?'var(--yellow)':'var(--green)';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="student-modal-body">
+      <div class="stat-item"><div class="val" style="color:${sentColor}">${s.risk.toUpperCase()}</div><div class="lbl">Risk Level</div></div>
+      <div class="stat-item"><div class="val" style="color:var(--primary)">${s.sentiment}</div><div class="lbl">Sentiment Score</div></div>
+      <div class="stat-item"><div class="val">${s.emotion}</div><div class="lbl">Primary Emotion</div></div>
+      <div class="stat-item"><div class="val">${s.posts}</div><div class="lbl">Posts Analyzed</div></div>
+      <div class="stat-item chart-row">
+        <div class="lbl" style="text-align:left;margin-bottom:10px;">Department: ${s.dept} &nbsp;|&nbsp; Age: ${s.age} &nbsp;|&nbsp; Last activity: ${s.lastAct}</div>
+        <div style="position:relative;height:120px;"><canvas id="miniChart"></canvas></div>
+      </div>
+    </div>`;
+  document.getElementById('studentModal').classList.add('open');
+  setTimeout(()=>{
+    new Chart(document.getElementById('miniChart'),{
+      type:'bar',
+      data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets:[{label:'Sentiment',data:Array.from({length:7},()=>+(Math.random()*1.2-0.8).toFixed(2)),
+          backgroundColor:'rgba(102,126,234,.6)',borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{ticks:{color:'#4a6080'},grid:{display:false}},y:{ticks:{color:'#4a6080'},grid:{color:'rgba(100,160,255,.08)'}}}}
+    });
+  },50);
+}
+
+function closeModal(){document.getElementById('studentModal').classList.remove('open');}
+
+filterStudents();
+</script>
+</body>
+</html>

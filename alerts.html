@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Alerts</title>
+  <link rel="stylesheet" href="my.css">
+  <style>
+    .alert-header-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    .filter-tabs { display:flex; gap:8px; }
+    .tab-btn { padding:7px 16px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--card2); color:var(--text2); transition:all .2s; font-family:inherit; }
+    .tab-btn.active { background:var(--grad1); color:#fff; border-color:transparent; }
+    .alerts-feed { display:flex; flex-direction:column; gap:8px; }
+    .alert-item { animation: slideIn .3s ease; }
+    .alert-item.resolved { opacity:.4; }
+    .alert-badge-type { font-size:10px; font-weight:700; padding:3px 10px; border-radius:20px; }
+    .ab-crisis   { background:rgba(235,77,75,.2);  color:#ff6b6b;  border:1px solid rgba(235,77,75,.5); }
+    .ab-high     { background:rgba(235,77,75,.12); color:var(--red); border:1px solid rgba(235,77,75,.3); }
+    .ab-moderate { background:rgba(249,202,36,.12);color:var(--yellow);border:1px solid rgba(249,202,36,.3); }
+    .alert-dot.crisis   { background:#ff1744; animation:glow 1s infinite; }
+    .alert-dot.high     { background:var(--red); }
+    .alert-dot.moderate { background:var(--yellow); }
+    .student-tag { font-size:12px; font-weight:700; color:var(--text); background:rgba(102,126,234,.15); padding:3px 10px; border-radius:12px; }
+    @keyframes glow { 0%,100%{box-shadow:0 0 4px var(--red)} 50%{box-shadow:0 0 14px var(--red)} }
+    .empty-alerts { text-align:center; padding:60px 20px; color:var(--text3); }
+    .empty-alerts .big { font-size:52px; margin-bottom:12px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item active"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"  class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Alert Management</h1>
+        <p>Review and resolve student mental health risk alerts</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn">🔔<span class="badge" id="alertCount">0</span></button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>Unresolved Alerts</h2>
+        <p>All alerts require human review before being marked resolved. Crisis-level alerts are highlighted in red.</p>
+      </div>
+
+      <!-- Stat strip -->
+      <div class="stat-strip" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--red)" id="sCrisis">0</div><div class="stat-strip-label">Crisis</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="background:var(--grad4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent" id="sHigh">0</div><div class="stat-strip-label">High Risk</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--yellow)" id="sMod">0</div><div class="stat-strip-label">Moderate</div></div>
+        <div class="stat-strip-item"><div class="stat-strip-value" style="color:var(--green)" id="sResolved">0</div><div class="stat-strip-label">Resolved Today</div></div>
+      </div>
+
+      <div class="card">
+        <div class="alert-header-row">
+          <div class="filter-tabs">
+            <button class="tab-btn active" onclick="filterAlerts('all',this)">All</button>
+            <button class="tab-btn" onclick="filterAlerts('crisis',this)">🔴 Crisis</button>
+            <button class="tab-btn" onclick="filterAlerts('high_risk',this)">⚠️ High Risk</button>
+            <button class="tab-btn" onclick="filterAlerts('moderate_watch',this)">🟡 Moderate</button>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="resolveAll()">✓ Resolve All Visible</button>
+        </div>
+
+        <div class="alerts-feed" id="alertsFeed">
+          <div style="text-align:center;padding:48px;color:var(--text3)">Loading alerts…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API='http://localhost:5000';
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+tick();setInterval(tick,1000);
+
+function timeAgo(ts){
+  const d=typeof ts==='string'?new Date(ts):new Date();
+  const s=(Date.now()-d)/1000;
+  if(s<60)return Math.floor(s)+'s ago';
+  if(s<3600)return Math.floor(s/60)+'m ago';
+  return Math.floor(s/3600)+'h ago';
+}
+
+// Demo alerts
+const demoAlerts=[
+  {alert_id:1,username:'student_a1b2',alert_type:'crisis',         alert_message:'Suicidal ideation markers detected. Score: 0.95',created_at:new Date(Date.now()-120000)},
+  {alert_id:2,username:'student_c3d4',alert_type:'high_risk',      alert_message:'High risk detected. Score: 0.82',created_at:new Date(Date.now()-1800000)},
+  {alert_id:3,username:'student_e5f6',alert_type:'moderate_watch',  alert_message:'Persistent negative sentiment for 3 days. Score: 0.61',created_at:new Date(Date.now()-7200000)},
+  {alert_id:4,username:'student_h9j1',alert_type:'high_risk',      alert_message:'High risk detected. Score: 0.77',created_at:new Date(Date.now()-14400000)},
+  {alert_id:5,username:'student_k2m3',alert_type:'moderate_watch',  alert_message:'Unusual posting at 3-4 AM. Score: 0.55',created_at:new Date(Date.now()-18000000)},
+  {alert_id:6,username:'student_p4q5',alert_type:'crisis',         alert_message:'Expressions of hopelessness. Score: 0.91',created_at:new Date(Date.now()-300000)},
+];
+let alerts=[...demoAlerts];
+let resolvedCount=0;
+let currentFilter='all';
+
+function updateStats(){
+  document.getElementById('sCrisis').textContent=alerts.filter(a=>a.alert_type==='crisis').length;
+  document.getElementById('sHigh').textContent=alerts.filter(a=>a.alert_type==='high_risk').length;
+  document.getElementById('sMod').textContent=alerts.filter(a=>a.alert_type==='moderate_watch').length;
+  document.getElementById('sResolved').textContent=resolvedCount;
+  document.getElementById('alertCount').textContent=alerts.length;
+}
+
+function filterAlerts(type,btn){
+  currentFilter=type;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAlerts();
+}
+
+function renderAlerts(){
+  const feed=document.getElementById('alertsFeed');
+  const visible=currentFilter==='all'?alerts:alerts.filter(a=>a.alert_type===currentFilter);
+  if(!visible.length){
+    feed.innerHTML=`<div class="empty-alerts"><div class="big">🎉</div><p>${currentFilter==='all'?'No unresolved alerts — great work!':'No alerts for this filter.'}</p></div>`;
+    return;
+  }
+  feed.innerHTML=visible.map(a=>{
+    const cls=a.alert_type==='crisis'?'crisis':a.alert_type==='high_risk'?'high':'moderate';
+    const badgeCls=a.alert_type==='crisis'?'ab-crisis':a.alert_type==='high_risk'?'ab-high':'ab-moderate';
+    return`<div class="alert-item ${cls}" id="alert-${a.alert_id}">
+      <div class="alert-dot ${cls}"></div>
+      <div class="alert-content">
+        <div class="alert-title" style="display:flex;align-items:center;gap:8px;">
+          <span class="student-tag">${a.username}</span>
+          <span class="alert-badge-type ${badgeCls}">${a.alert_type.replace(/_/g,' ')}</span>
+        </div>
+        <div class="alert-meta" style="margin-top:8px;">📝 ${a.alert_message}</div>
+        <div class="alert-meta" style="margin-top:4px;">🕐 ${timeAgo(a.created_at)}</div>
+      </div>
+      <div class="alert-actions">
+        <button class="btn btn-success btn-sm" onclick="resolveAlert(${a.alert_id})">✓ Resolve</button>
+        <button class="btn btn-outline btn-sm" onclick="viewStudent('${a.username}')">Details</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function resolveAlert(id){
+  try{
+    await fetch(`${API}/api/alerts/${id}/resolve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resolved_by:'Dr. Riya Singh'})});
+  }catch{}
+  const el=document.getElementById(`alert-${id}`);
+  if(el){el.classList.add('resolved');setTimeout(()=>{el.remove();},600);}
+  alerts=alerts.filter(a=>a.alert_id!==id);
+  resolvedCount++;
+  updateStats();
+  renderAlerts();
+  showToast('✅','Alert Resolved','Marked as resolved by Dr. Riya Singh','success');
+}
+
+function resolveAll(){
+  const visible=currentFilter==='all'?[...alerts]:alerts.filter(a=>a.alert_type===currentFilter);
+  visible.forEach(a=>resolveAlert(a.alert_id));
+}
+
+function viewStudent(u){window.location='students.html';}
+
+function showToast(icon,title,msg,type='success'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<div class="toast-icon">${icon}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+}
+
+async function loadAlerts(){
+  try{
+    const res=await fetch(`${API}/api/alerts`);
+    const data=await res.json();
+    if(data.length)alerts=data;
+  }catch{}
+  updateStats();
+  renderAlerts();
+}
+
+loadAlerts();
+</script>
+</body>
+</html>

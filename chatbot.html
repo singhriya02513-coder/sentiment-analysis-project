@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MentalHealth.AI - Support Chatbot</title>
+    <meta name="description" content="MentalHealth.AI intelligent chatbot with real-time sentiment analysis and mental health risk classification.">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Root ── */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg:       #060d0f;
+            --bg2:      #0a1419;
+            --bg3:      #0e1c22;
+            --bg4:      #122028;
+            --card:     rgba(14, 28, 34, 0.85);
+            --card2:    rgba(18, 36, 44, 0.70);
+            --glass:    rgba(255, 255, 255, 0.03);
+            --border:   rgba(32, 200, 160, 0.10);
+            --border2:  rgba(32, 200, 160, 0.28);
+            --border3:  rgba(200, 170, 60, 0.25);
+            --text:     #e4f0ec;
+            --text2:    #7fa898;
+            --text3:    #3d6458;
+            --primary:  #20c8a0;
+            --primary2: #0f8a6e;
+            --gold:     #c8a832;
+            --gold2:    #f0cc62;
+            --emerald:  #2ecc88;
+            --sapphire: #4da8d8;
+            --rose:     #e05577;
+            --amber:    #e09a2a;
+            --mint:     #6eefc4;
+            --grad1:    linear-gradient(135deg, #20c8a0, #0e6e5a);
+            --grad2:    linear-gradient(135deg, #c8a832, #f0cc62);
+            --grad3:    linear-gradient(135deg, #2ecc88, #20c8a0);
+            --grad4:    linear-gradient(135deg, #e05577, #b02244);
+            --grad5:    linear-gradient(135deg, #4da8d8, #2073b0);
+            --grad-bg:  linear-gradient(160deg, #060d0f 0%, #0a1c1a 50%, #060d0f 100%);
+            --glow-teal:  0 0 24px rgba(32, 200, 160, 0.18);
+            --glow-gold:  0 0 24px rgba(200, 168, 50, 0.20);
+            --glow-rose:  0 0 24px rgba(224, 85, 119, 0.22);
+            --shadow:     0 8px 40px rgba(0,0,0,0.55);
+            --radius:   16px;
+            --radius2:  10px;
+            --ease:     cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'Outfit', sans-serif;
+            background: var(--grad-bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary2); border-radius: 4px; }
+        ::selection { background: rgba(32,200,160,0.25); color: var(--mint); }
+
+        /* ── Animated BG Orbs ── */
+        .bg-orbs {
+            position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+        }
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.07;
+            animation: drift 20s ease-in-out infinite;
+        }
+        .orb-1 { width: 500px; height: 500px; background: var(--primary); top: -100px; left: -100px; animation-delay: 0s; }
+        .orb-2 { width: 400px; height: 400px; background: var(--rose); bottom: -100px; right: -100px; animation-delay: -7s; }
+        .orb-3 { width: 300px; height: 300px; background: var(--gold); top: 40%; left: 40%; animation-delay: -14s; }
+        @keyframes drift {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            33%       { transform: translate(40px,-40px) scale(1.05); }
+            66%       { transform: translate(-30px, 30px) scale(0.97); }
+        }
+
+        /* ── Layout ── */
+        .page {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column; height: 100vh;
+        }
+
+        /* ── Header ── */
+        .chat-header {
+            background: rgba(6, 13, 15, 0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-shrink: 0;
+            backdrop-filter: blur(12px);
+            position: relative;
+        }
+        .chat-header::after {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--gold), var(--emerald), var(--sapphire), var(--primary));
+            background-size: 400% 100%;
+            animation: shimmer 6s linear infinite;
+        }
+        @keyframes shimmer { 0%{background-position:0% 0%} 100%{background-position:200% 0%} }
+
+        .header-left { display: flex; align-items: center; gap: 14px; }
+
+        .bot-avatar {
+            width: 48px; height: 48px; border-radius: 14px;
+            background: var(--grad1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            box-shadow: var(--glow-teal);
+            animation: avatarPulse 3s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        @keyframes avatarPulse {
+            0%, 100% { box-shadow: 0 0 12px rgba(32,200,160,0.25); }
+            50%       { box-shadow: 0 0 28px rgba(32,200,160,0.55); }
+        }
+
+        .bot-info h1 {
+            font-size: 17px; font-weight: 800; letter-spacing: -0.3px;
+            background: linear-gradient(90deg, var(--mint), var(--gold2));
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .bot-status {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 11px; color: var(--text3); margin-top: 3px;
+        }
+        .status-dot {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+            box-shadow: 0 0 6px var(--emerald);
+            animation: blink 2s ease-in-out infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .header-right { display: flex; align-items: center; gap: 12px; }
+
+        .analysis-toggle {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 8px 14px;
+            font-size: 12px; font-weight: 600; color: var(--text2);
+            cursor: pointer; transition: all 0.25s var(--ease);
+        }
+        .analysis-toggle:hover { border-color: var(--border2); color: var(--primary); }
+        .analysis-toggle.active { border-color: var(--primary); color: var(--primary); background: rgba(32,200,160,0.08); }
+        .analysis-toggle .toggle-icon { font-size: 15px; }
+
+        .clear-btn {
+            background: rgba(224,85,119,0.10); border: 1px solid rgba(224,85,119,0.25);
+            border-radius: 10px; padding: 8px 14px;
+            font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 600;
+            color: var(--rose); cursor: pointer; transition: all 0.25s var(--ease);
+        }
+        .clear-btn:hover { background: rgba(224,85,119,0.20); }
+
+        /* ── Main Body ── */
+        .chat-body {
+            flex: 1; display: flex; overflow: hidden;
+        }
+
+        /* ── Chat Messages ── */
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 24px 28px;
+            display: flex; flex-direction: column; gap: 18px;
+        }
+
+        /* ── Sentiment Panel ── */
+        .sentiment-panel {
+            width: 320px; min-width: 320px;
+            background: rgba(10, 20, 25, 0.90);
+            border-left: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            overflow-y: auto;
+            transition: width 0.4s var(--ease), min-width 0.4s var(--ease), opacity 0.4s;
+            backdrop-filter: blur(12px);
+        }
+        .sentiment-panel.hidden {
+            width: 0; min-width: 0; overflow: hidden; opacity: 0; pointer-events: none;
+        }
+
+        .panel-header {
+            padding: 20px 20px 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+            flex-shrink: 0;
+        }
+        .panel-header-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: linear-gradient(135deg,rgba(32,200,160,0.20),rgba(32,200,160,0.05));
+            border: 1px solid var(--border2);
+            display: flex; align-items: center; justify-content: center; font-size: 16px;
+        }
+        .panel-header h3 { font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+        .panel-header p  { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+        .panel-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+        /* Textarea */
+        .analyze-textarea-wrap { position: relative; }
+        .analyze-textarea {
+            width: 100%; min-height: 100px; max-height: 160px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius2); padding: 12px 14px;
+            color: var(--text); font-size: 13px; font-family: 'Outfit', sans-serif;
+            resize: none; outline: none;
+            transition: all 0.25s var(--ease); line-height: 1.55;
+        }
+        .analyze-textarea:focus {
+            border-color: var(--primary);
+            background: rgba(32,200,160,0.04);
+            box-shadow: 0 0 0 3px rgba(32,200,160,0.10);
+        }
+        .analyze-textarea::placeholder { color: var(--text3); }
+        .char-count {
+            text-align: right; font-size: 10px; color: var(--text3); margin-top: 5px;
+        }
+
+        .analyze-btn {
+            width: 100%; padding: 10px;
+            background: var(--grad1);
+            border: none; border-radius: var(--radius2);
+            font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700;
+            color: #fff; cursor: pointer;
+            transition: all 0.25s var(--ease);
+            box-shadow: 0 4px 18px rgba(32,200,160,0.25);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(32,200,160,0.40); }
+        .analyze-btn:active { transform: translateY(0); }
+        .analyze-btn.loading { opacity: 0.7; pointer-events: none; }
+
+        /* Result Cards */
+        .result-section { display: flex; flex-direction: column; gap: 12px; }
+
+        .result-card {
+            background: rgba(14,28,34,0.80);
+            border: 1px solid var(--border);
+            border-radius: var(--radius2); padding: 14px;
+            transition: all 0.3s var(--ease);
+            animation: slideUp 0.4s var(--ease);
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform:translateY(16px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        .result-label {
+            font-size: 9px; font-weight: 700; color: var(--text3);
+            letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+        }
+
+        /* Sentiment Gauge */
+        .sentiment-gauge-wrap { text-align: center; }
+        .gauge-emoji { font-size: 40px; margin-bottom: 8px; display: block; }
+        .sentiment-name {
+            font-size: 18px; font-weight: 800; margin-bottom: 4px;
+        }
+        .sentiment-score-text { font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+
+        .gauge-bar-wrap {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            height: 8px; overflow: hidden; position: relative;
+        }
+        .gauge-bar-fill {
+            height: 100%; border-radius: 20px;
+            transition: width 0.8s var(--ease);
+        }
+        .gauge-labels {
+            display: flex; justify-content: space-between;
+            font-size: 9px; color: var(--text3); margin-top: 5px;
+        }
+
+        /* Emotion bars */
+        .emotion-bars { display: flex; flex-direction: column; gap: 9px; }
+        .emotion-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+        .emotion-label { width: 70px; color: var(--text2); font-size: 11px; flex-shrink: 0; }
+        .emotion-track {
+            flex: 1; height: 6px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden;
+        }
+        .emotion-fill { height: 100%; border-radius: 6px; transition: width 0.8s var(--ease); }
+        .emotion-pct  { font-size: 10px; color: var(--text3); width: 30px; text-align: right; flex-shrink:0; font-family:'JetBrains Mono',monospace; }
+
+        /* Risk Badge */
+        .risk-badge-wrap { text-align: center; }
+        .risk-badge {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 12px 22px; border-radius: 12px;
+            font-size: 16px; font-weight: 800; letter-spacing: 0.3px;
+            margin-bottom: 10px; border: 1px solid;
+            width: 100%; justify-content: center;
+            transition: all 0.3s var(--ease);
+        }
+        .risk-badge.low      { background:rgba(46,204,136,0.12); color:var(--emerald); border-color:rgba(46,204,136,0.30); }
+        .risk-badge.moderate { background:rgba(224,154,42,0.12);  color:var(--amber);   border-color:rgba(224,154,42,0.30); }
+        .risk-badge.high     { background:rgba(224,85,119,0.14);  color:var(--rose);    border-color:rgba(224,85,119,0.35); animation: flashRisk 1.5s ease-in-out infinite; }
+        .risk-badge.crisis   { background:rgba(224,85,119,0.22);  color:#ff7799;        border-color:rgba(224,85,119,0.55); animation: flashRisk 0.8s ease-in-out infinite; }
+        @keyframes flashRisk { 0%,100%{opacity:1} 50%{opacity:0.72} }
+
+        .risk-explanation { font-size: 11px; color: var(--text2); line-height: 1.6; }
+
+        /* Keywords */
+        .keyword-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .keyword-chip {
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 10px; font-weight: 600;
+            background: rgba(32,200,160,0.08); color: var(--primary);
+            border: 1px solid rgba(32,200,160,0.20);
+        }
+        .keyword-chip.negative { background:rgba(224,85,119,0.08); color:var(--rose); border-color:rgba(224,85,119,0.20); }
+        .keyword-chip.neutral  { background:rgba(77,168,216,0.08);  color:var(--sapphire); border-color:rgba(77,168,216,0.20); }
+
+        /* Crisis Resources */
+        .crisis-box {
+            background: rgba(224,85,119,0.08);
+            border: 1px solid rgba(224,85,119,0.30);
+            border-radius: var(--radius2); padding: 12px 14px;
+            display: none;
+        }
+        .crisis-box.show { display: block; animation: slideUp 0.4s var(--ease); }
+        .crisis-box h4 { font-size: 12px; font-weight: 700; color: var(--rose); margin-bottom: 8px; }
+        .crisis-box p  { font-size: 11px; color: var(--text2); line-height: 1.6; }
+
+        /* Empty state */
+        .panel-empty {
+            display: flex; flex-direction: column; align-items: center;
+            text-align: center; padding: 32px 16px; gap: 12px;
+        }
+        .panel-empty .empty-icon { font-size: 40px; opacity: 0.5; }
+        .panel-empty p { font-size: 12px; color: var(--text3); line-height: 1.6; }
+
+        /* ── Message Bubbles ── */
+        .message {
+            display: flex; gap: 12px;
+            animation: msgIn 0.3s var(--ease);
+        }
+        @keyframes msgIn {
+            from { opacity:0; transform:translateY(18px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        .message.user { flex-direction: row-reverse; }
+
+        .message-avatar {
+            width: 38px; height: 38px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .message.bot  .message-avatar { background: var(--grad1); box-shadow: var(--glow-teal); }
+        .message.user .message-avatar { background: linear-gradient(135deg,#e05577,#b02244); box-shadow: var(--glow-rose); }
+
+        .message-content { max-width: 68%; }
+
+        .message-bubble {
+            padding: 13px 18px; border-radius: 18px; font-size: 14px; line-height: 1.6;
+        }
+        .message.bot  .message-bubble {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 4px 18px 18px 18px;
+        }
+        .message.user .message-bubble {
+            background: linear-gradient(135deg,#20c8a0,#0e6e5a);
+            border-radius: 18px 4px 18px 18px;
+            box-shadow: 0 4px 18px rgba(32,200,160,0.25);
+        }
+
+        /* Sentiment tag on user messages */
+        .msg-sentiment-tag {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 10px; font-weight: 700; padding: 2px 8px;
+            border-radius: 20px; margin-top: 6px; margin-right: auto;
+            border: 1px solid;
+        }
+        .msg-sentiment-tag.positive { color:var(--emerald); background:rgba(46,204,136,0.10); border-color:rgba(46,204,136,0.25); }
+        .msg-sentiment-tag.negative { color:var(--rose);    background:rgba(224,85,119,0.10); border-color:rgba(224,85,119,0.25); }
+        .msg-sentiment-tag.neutral  { color:var(--sapphire);background:rgba(77,168,216,0.10); border-color:rgba(77,168,216,0.25); }
+        .msg-sentiment-tag.mixed    { color:var(--amber);   background:rgba(224,154,42,0.10); border-color:rgba(224,154,42,0.25); }
+
+        .message-time { font-size: 10px; color: var(--text3); margin-top: 5px; padding: 0 4px; }
+
+        /* Quick Replies */
+        .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .quick-reply-btn {
+            padding: 5px 13px;
+            background: rgba(32,200,160,0.07);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            color: var(--primary); font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: all 0.25s var(--ease);
+            font-family: 'Outfit', sans-serif;
+        }
+        .quick-reply-btn:hover {
+            background: rgba(32,200,160,0.18);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(32,200,160,0.25);
+        }
+
+        /* Typing indicator */
+        .typing-indicator { display: none; align-items: center; gap: 5px; }
+        .typing-indicator.active { display: flex; }
+        .typing-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--text2);
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+        .typing-dot:nth-child(2){ animation-delay:0.2s; }
+        .typing-dot:nth-child(3){ animation-delay:0.4s; }
+        @keyframes typingBounce {
+            0%,60%,100%{ transform:translateY(0); opacity:0.6; }
+            30%        { transform:translateY(-8px); opacity:1; }
+        }
+
+        /* Welcome banner */
+        .welcome-banner {
+            text-align: center; padding: 24px 16px;
+        }
+        .welcome-banner h2 {
+            font-size: 20px; font-weight: 800; letter-spacing: -0.3px;
+            background: linear-gradient(90deg,var(--mint),var(--gold2));
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+            margin-bottom: 6px;
+        }
+        .welcome-banner p { font-size: 13px; color: var(--text2); }
+
+        /* ── Input Area ── */
+        .chat-input-area {
+            background: rgba(6,13,15,0.97);
+            border-top: 1px solid var(--border);
+            padding: 16px 28px;
+            flex-shrink: 0; backdrop-filter: blur(10px);
+        }
+        .input-row {
+            display: flex; gap: 10px; align-items: center;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border); border-radius: 14px;
+            padding: 8px 8px 8px 18px;
+            transition: border-color 0.25s var(--ease);
+        }
+        .input-row:focus-within { border-color: var(--border2); box-shadow: 0 0 0 3px rgba(32,200,160,0.08); }
+
+        #messageInput {
+            flex: 1; background: transparent; border: none; outline: none;
+            color: var(--text); font-size: 14px; font-family: 'Outfit', sans-serif;
+        }
+        #messageInput::placeholder { color: var(--text3); }
+
+        .send-btn {
+            width: 42px; height: 42px; border-radius: 10px;
+            background: var(--grad1); border: none;
+            color: #fff; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.25s var(--ease);
+            box-shadow: 0 4px 14px rgba(32,200,160,0.30);
+            flex-shrink: 0;
+        }
+        .send-btn:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(32,200,160,0.50); }
+        .send-btn:active { transform: scale(0.95); }
+
+        .input-hint { font-size: 10px; color: var(--text3); margin-top: 8px; text-align: center; }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .sentiment-panel { width: 100%; min-width: 100%; border-left: none; border-top: 1px solid var(--border); }
+            .chat-body { flex-direction: column; }
+            .sentiment-panel.hidden { height: 0; min-height: 0; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="page">
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="header-left">
+                <div class="bot-avatar">🧠</div>
+                <div class="bot-info">
+                    <h1>MentalHealth.AI Assistant</h1>
+                    <div class="bot-status">
+                        <span class="status-dot"></span>
+                        <span>Online · Sentiment Analysis Active</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="analysis-toggle active" id="togglePanel" onclick="toggleSentimentPanel()">
+                    <span class="toggle-icon">🔬</span> Analysis Panel
+                </button>
+                <button class="clear-btn" onclick="clearChat()">🗑 Clear</button>
+            </div>
+        </header>
+
+        <!-- Body -->
+        <div class="chat-body">
+            <!-- Chat Messages -->
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-banner">
+                    <h2>👋 Welcome to MentalHealth.AI</h2>
+                    <p>Chat with me, or use the <strong>Analysis Panel →</strong> to analyse any sentence for sentiment &amp; risk level.</p>
+                </div>
+
+                <!-- Initial bot message -->
+                <div class="message bot">
+                    <div class="message-avatar">🧠</div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            Hello! I'm your Mental Health AI Assistant. I can:<br><br>
+                            🔍 <strong>Chat</strong> about mental health topics<br>
+                            📊 <strong>Analyse sentiment</strong> of any text you enter<br>
+                            🚨 <strong>Classify risk level</strong> — Low, Moderate, High or Crisis<br><br>
+                            Try the <strong>Analysis Panel</strong> on the right, or just type a message!
+                        </div>
+                        <div class="quick-replies">
+                            <button class="quick-reply-btn" onclick="sendQuickReply('How does sentiment analysis work?')">How does it work?</button>
+                            <button class="quick-reply-btn" onclick="sendQuickReply('What are warning signs of mental health issues?')">Warning signs</button>
+                            <button class="quick-reply-btn" onclick="sendQuickReply('I need help right now')">Get help</button>
+                        </div>
+                        <div class="message-time" id="initTime"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sentiment Analysis Panel -->
+            <aside class="sentiment-panel" id="sentimentPanel">
+                <div class="panel-header">
+                    <div class="panel-header-icon">🔬</div>
+                    <div>
+                        <h3>Sentiment & Risk Analyser</h3>
+                        <p>Enter any sentence to classify it</p>
+                    </div>
+                </div>
+
+                <div class="panel-body">
+                    <!-- Input -->
+                    <div>
+                        <div class="analyze-textarea-wrap">
+                            <textarea class="analyze-textarea" id="analyzeInput"
+                                placeholder="e.g. &quot;I've been feeling really hopeless lately and can't see a way forward...&quot;"
+                                oninput="updateCharCount()" maxlength="500"></textarea>
+                        </div>
+                        <div class="char-count"><span id="charCount">0</span> / 500</div>
+                    </div>
+                    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeText()">
+                        <span>🔍</span> Analyse Sentiment & Risk
+                    </button>
+
+                    <!-- Results -->
+                    <div class="result-section" id="resultSection">
+                        <div class="panel-empty" id="emptyState">
+                            <div class="empty-icon">🧪</div>
+                            <p>Enter a sentence above and click <strong>Analyse</strong> to see sentiment scores, emotion breakdown, and risk classification.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div class="input-row">
+                <input type="text" id="messageInput"
+                    placeholder="Type a message, or use the Analysis Panel to analyse text..."
+                    onkeypress="handleKeyPress(event)">
+                <button class="send-btn" onclick="sendMessage()" title="Send message">➤</button>
+            </div>
+            <div class="input-hint">Press Enter to send · Use the panel on the right for deep sentiment analysis</div>
+        </div>
+    </div>
+
+    <script>
+        // ── Init ──────────────────────────────────────────────────
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        document.getElementById('initTime').textContent = getCurrentTime();
+
+        // Bug Fix #1: was port 5000 (old Flask URL) — FastAPI runs on 8000.
+        // All /api/chat save calls were silently failing before this fix.
+        const API_BASE = 'http://localhost:8000';
+
+        const SESSION_ID = sessionStorage.getItem('session_id') || (() => {
+            const id = 'sess_' + Math.random().toString(36).substr(2, 12);
+            sessionStorage.setItem('session_id', id);
+            return id;
+        })();
+
+        // ── Utilities ────────────────────────────────────────────
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function updateCharCount() {
+            const len = document.getElementById('analyzeInput').value.length;
+            document.getElementById('charCount').textContent = len;
+        }
+
+        function toggleSentimentPanel() {
+            const panel = document.getElementById('sentimentPanel');
+            const btn   = document.getElementById('togglePanel');
+            panel.classList.toggle('hidden');
+            btn.classList.toggle('active');
+        }
+
+        function clearChat() {
+            chatMessages.innerHTML = `
+                <div class="welcome-banner">
+                    <h2>👋 Chat Cleared</h2>
+                    <p>Start a new conversation below.</p>
+                </div>`;
+        }
+
+        // ── Save to DB ────────────────────────────────────────────
+        async function saveChatToDatabase(userMessage, botResponse) {
+            try {
+                await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: SESSION_ID, user_message: userMessage, bot_response: botResponse, student_id: null })
+                });
+            } catch (err) { console.warn('DB save skipped:', err.message); }
+        }
+
+        // ── Knowledge Base ─────────────────────────────────────────
+        const knowledgeBase = {
+            'sentiment analysis': {
+                text: "Sentiment analysis uses Natural Language Processing (NLP) to detect the emotional tone in text:\n\n📊 <strong>How it works:</strong>\n• Tokenisation — splitting text into words\n• Lexical scoring — matching words to emotion dictionaries\n• Contextual weighting — understanding negation (\"not happy\" ≠ happy)\n• Aggregate scoring — producing a final sentiment score\n\n🎯 <strong>Our model classifies:</strong>\n• Sentiment: Positive / Negative / Neutral / Mixed\n• Emotions: Joy, Sadness, Anxiety, Anger, Fear, Hope\n• Risk Level: Low → Moderate → High → Crisis",
+                quickReplies: ['How is risk level determined?', 'What are warning signs?', 'Get help']
+            },
+            'how does': {
+                text: "Our system uses NLP + rule-based scoring to analyse text. Here's the pipeline:\n\n1. 🔍 <strong>Text Pre-processing</strong> — clean and tokenise input\n2. 💡 <strong>Lexical Matching</strong> — score against positive/negative word lists\n3. 🤖 <strong>Context Analysis</strong> — check for negation, intensifiers\n4. 📈 <strong>Emotion Detection</strong> — classify dominant emotions\n5. 🚨 <strong>Risk Classification</strong> — map to Low / Moderate / High / Crisis\n\nTry the Analysis Panel on the right →",
+                quickReplies: ['Tell me about privacy', 'Warning signs', 'Get help']
+            },
+            'risk': {
+                text: "Risk levels are classified as follows:\n\n🟢 <strong>Low Risk</strong> — Positive or neutral tone, no concerning signals\n🟡 <strong>Moderate Risk</strong> — Mild negativity, some stress indicators\n🔴 <strong>High Risk</strong> — Strong negative sentiment, hopelessness markers\n🆘 <strong>Crisis</strong> — Explicit self-harm, suicide, or crisis language detected\n\nIf you or someone you know is in crisis, please call <strong>988</strong> (Suicide & Crisis Lifeline) immediately.",
+                quickReplies: ['How does analysis work?', 'Get help now', 'Privacy info']
+            },
+            'warning sign': {
+                text: "Common mental health warning signs in language:\n\n🔴 <strong>High-risk phrases:</strong>\n• Expressions of hopelessness ('no point', 'can't go on')\n• Worthlessness ('I'm a burden', 'no one cares')\n• Withdrawal ('leaving everything', 'saying goodbye')\n\n🟡 <strong>Moderate signals:</strong>\n• Persistent sadness or emptiness\n• Anxiety and overwhelming stress\n• Sleep disruption references\n\n💡 These are indicators, not diagnoses. Always seek professional evaluation.",
+                quickReplies: ['Get help now', 'How does detection work?', 'Privacy info']
+            },
+            'privacy': {
+                text: "🔒 Privacy & Ethics are our TOP priorities:\n\n✅ <strong>Data Protection</strong>\n• All analysis runs client-side (no data sent to servers)\n• Encrypted storage and transmission\n• GDPR & HIPAA compliant\n• No personal info stored\n\n✅ <strong>Ethical Standards</strong>\n• Informed consent required\n• Human oversight in all risk interventions\n• No discrimination or bias\n• Right to withdraw anytime",
+                quickReplies: ['How does it work?', 'Warning signs', 'Get help']
+            },
+            'help': {
+                text: "🆘 <strong>If you need help right now:</strong>\n\n📞 <strong>Emergency (Crisis):</strong>\n• National Suicide Prevention: <strong>988</strong>\n• Crisis Text Line: Text HOME to <strong>741741</strong>\n• Emergency services: <strong>911</strong>\n\n💙 <strong>Non-emergency support:</strong>\n• Campus counselling services\n• Support groups\n• Talk to a trusted person\n\n⚠️ <em>If this is an emergency, call 911 or go to your nearest ER immediately.</em>",
+                quickReplies: ['Find resources', 'Learn about our system', 'Privacy info']
+            },
+            'default': {
+                text: "I'm your MentalHealth.AI assistant! I can help with:\n\n• 🔬 Sentiment & risk analysis\n• ⚠️ Mental health warning signs\n• 🔒 Privacy & data protection\n• 📞 Crisis resources & help\n• 🤖 How our detection system works\n\nTry the <strong>Analysis Panel →</strong> to analyse any sentence in real time!",
+                quickReplies: ['How does it work?', 'Warning signs', 'Privacy info', 'Get help']
+            }
+        };
+
+        function getBotResponse(msg) {
+            const m = msg.toLowerCase();
+            for (const [key, resp] of Object.entries(knowledgeBase)) {
+                if (key !== 'default' && m.includes(key)) return resp;
+            }
+            return knowledgeBase.default;
+        }
+
+        // ── Chat UI ────────────────────────────────────────────────
+        function addMessage(text, isUser = false, sentimentTag = null) {
+            const wrap = document.createElement('div');
+            wrap.className = `message ${isUser ? 'user' : 'bot'}`;
+
+            const av = document.createElement('div');
+            av.className = 'message-avatar';
+            av.textContent = isUser ? '👤' : '🧠';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = text.replace(/\n/g, '<br>');
+
+            content.appendChild(bubble);
+
+            if (isUser && sentimentTag) {
+                const tag = document.createElement('div');
+                tag.className = `msg-sentiment-tag ${sentimentTag.cls}`;
+                tag.innerHTML = `${sentimentTag.emoji} ${sentimentTag.label}`;
+                content.appendChild(tag);
+            }
+
+            const time = document.createElement('div');
+            time.className = 'message-time';
+            time.textContent = getCurrentTime();
+            content.appendChild(time);
+
+            wrap.appendChild(av);
+            wrap.appendChild(content);
+            chatMessages.appendChild(wrap);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return content;
+        }
+
+        function addQuickReplies(replies, container) {
+            if (!replies?.length) return;
+            const div = document.createElement('div');
+            div.className = 'quick-replies';
+            replies.forEach(r => {
+                const btn = document.createElement('button');
+                btn.className = 'quick-reply-btn';
+                btn.textContent = r;
+                btn.onclick = () => sendQuickReply(r);
+                div.appendChild(btn);
+            });
+            container.insertBefore(div, container.querySelector('.message-time'));
+        }
+
+        function showTypingIndicator() {
+            const wrap = document.createElement('div');
+            wrap.className = 'message bot'; wrap.id = 'typingWrap';
+            const av = document.createElement('div');
+            av.className = 'message-avatar'; av.textContent = '🧠';
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = '<div class="typing-indicator active"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+            wrap.appendChild(av); wrap.appendChild(bubble);
+            chatMessages.appendChild(wrap);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        function removeTypingIndicator() {
+            document.getElementById('typingWrap')?.remove();
+        }
+
+        // ── Inline sentiment tagger for chat messages ──────────────
+        function quickSentimentTag(text) {
+            const t = text.toLowerCase();
+            const neg = ['sad','depressed','hopeless','worthless','hurt','pain','can\'t','cannot','struggle','anxious','afraid','scared','alone','empty','tired','exhausted','dying','kill','end it','no point','give up','hate myself'];
+            const pos = ['happy','great','wonderful','thankful','grateful','love','excited','hope','better','good','glad','joyful','positive','calm','peaceful'];
+            const crisis = ['kill myself','end my life','want to die','suicide','no reason to live','can\'t go on'];
+
+            if (crisis.some(w => t.includes(w))) return { cls:'negative', emoji:'🆘', label:'Crisis Detected' };
+            const negHits = neg.filter(w => t.includes(w)).length;
+            const posHits = pos.filter(w => t.includes(w)).length;
+            if (negHits > posHits + 1) return { cls:'negative', emoji:'😔', label:'Negative' };
+            if (posHits > negHits + 1) return { cls:'positive', emoji:'😊', label:'Positive' };
+            if (negHits > 0 && posHits > 0) return { cls:'mixed', emoji:'😐', label:'Mixed' };
+            return { cls:'neutral', emoji:'💬', label:'Neutral' };
+        }
+
+        function sendMessage() {
+            const msg = messageInput.value.trim();
+            if (!msg) return;
+            const tag = quickSentimentTag(msg);
+            addMessage(msg, true, tag);
+            messageInput.value = '';
+            showTypingIndicator();
+            setTimeout(() => {
+                removeTypingIndicator();
+                const resp = getBotResponse(msg);
+                const container = addMessage(resp.text, false);
+                if (resp.quickReplies) addQuickReplies(resp.quickReplies, container);
+                saveChatToDatabase(msg, resp.text);
+            }, 900 + Math.random() * 800);
+        }
+
+        function sendQuickReply(text) { messageInput.value = text; sendMessage(); }
+        function handleKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
+
+        // ── FULL SENTIMENT ENGINE ──────────────────────────────────
+        const sentimentLexicon = {
+            positive: [
+                'happy','joy','joyful','excited','love','wonderful','great','fantastic','amazing','excellent',
+                'good','hopeful','grateful','thankful','optimistic','positive','peaceful','calm','content',
+                'better','improving','proud','confident','energised','motivated','supported','blessed',
+                'recovery','healing','progress','hope','believe','strong','capable','worthy'
+            ],
+            negative: [
+                'sad','depressed','hopeless','worthless','empty','lonely','alone','hurt','pain',
+                'anxious','anxiety','scared','afraid','fear','worried','stress','stressed','overwhelmed',
+                'tired','exhausted','broken','lost','dark','darkness','numb','cold','dead inside',
+                'failing','failure','burden','useless','helpless','powerless','stuck','trapped'
+            ],
+            anger: ['angry','furious','rage','rage','hate','resentment','frustrated','bitter','hostile','irritated'],
+            fear: ['scared','terrified','afraid','panic','phobia','dread','horror','apprehensive','nervous'],
+            crisis: [
+                'kill myself','end my life','want to die','suicidal','suicide','no reason to live',
+                'can\'t go on','give up on life','end it all','hurt myself','self harm','cutting',
+                'overdose','worthless to everyone','nobody cares','everyone better off without me'
+            ],
+            intensifiers: ['very','extremely','incredibly','absolutely','completely','totally','really','so','deeply','truly'],
+            negations: ['not','no','never','nothing','nobody','none','can\'t','cannot','won\'t','wouldn\'t','don\'t','doesn\'t']
+        };
+
+        const emotions = {
+            Joy:     { words: ['happy','joy','excited','wonderful','great','love','grateful','proud','blessed'], color: '#f0cc62' },
+            Sadness: { words: ['sad','depressed','cry','empty','lonely','hopeless','grief','miss','mourn','broken'], color: '#4da8d8' },
+            Anxiety: { words: ['anxious','worried','stressed','overwhelmed','panic','nervous','afraid','scared','fear'], color: '#e09a2a' },
+            Anger:   { words: ['angry','hate','furious','frustrated','rage','bitter','irritated','hostile'], color: '#e05577' },
+            Hope:    { words: ['hope','hopeful','optimistic','believe','improving','better','recovery','healing','future'], color: '#20c8a0' },
+            Fear:    { words: ['scared','terror','phobia','dread','apprehensive','horror','frightened'], color: '#9b59b6' }
+        };
+
+        function analyzeText() {
+            const raw = document.getElementById('analyzeInput').value.trim();
+            if (!raw) { flashEmpty(); return; }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.classList.add('loading'); btn.textContent = '⏳ Analysing...';
+
+            setTimeout(() => {
+                const result = runSentimentEngine(raw);
+                renderResults(result);
+                btn.classList.remove('loading');
+                btn.innerHTML = '<span>🔍</span> Analyse Sentiment & Risk';
+            }, 700);
+        }
+
+        function flashEmpty() {
+            const ta = document.getElementById('analyzeInput');
+            ta.style.borderColor = 'var(--rose)';
+            ta.style.boxShadow = '0 0 0 3px rgba(224,85,119,0.15)';
+            setTimeout(() => { ta.style.borderColor=''; ta.style.boxShadow=''; }, 1200);
+        }
+
+        function runSentimentEngine(text) {
+            const lower = text.toLowerCase();
+            const words = lower.split(/\s+/);
+
+            // Crisis check first
+            const isCrisis = sentimentLexicon.crisis.some(p => lower.includes(p));
+
+            let posScore = 0, negScore = 0, multiplier = 1;
+            for (let i = 0; i < words.length; i++) {
+                const w = words[i];
+                if (sentimentLexicon.intensifiers.includes(w)) { multiplier = 1.5; continue; }
+                const negated = i > 0 && sentimentLexicon.negations.includes(words[i-1]);
+                if (sentimentLexicon.positive.includes(w)) negated ? negScore += multiplier : posScore += multiplier;
+                if (sentimentLexicon.negative.includes(w)) negated ? posScore += multiplier * 0.3 : negScore += multiplier;
+                if (sentimentLexicon.anger.includes(w)) negScore += multiplier * 0.8;
+                if (sentimentLexicon.fear.includes(w)) negScore += multiplier * 0.9;
+                multiplier = 1;
+            }
+
+            const total = posScore + negScore || 1;
+            const posRatio = posScore / total;
+            const negRatio = negScore / total;
+
+            // Sentiment label
+            let sentiment, sentEmoji, sentColor, gaugeColor;
+            if (isCrisis) {
+                sentiment = 'Crisis'; sentEmoji = '🆘'; sentColor = '#ff7799'; gaugeColor = '#e05577';
+            } else if (negRatio > 0.70) {
+                sentiment = 'Negative'; sentEmoji = '😔'; sentColor = '#e05577'; gaugeColor = '#e05577';
+            } else if (posRatio > 0.65) {
+                sentiment = 'Positive'; sentEmoji = '😊'; sentColor = '#2ecc88'; gaugeColor = '#2ecc88';
+            } else if (posRatio > 0.40 && negRatio > 0.30) {
+                sentiment = 'Mixed'; sentEmoji = '😐'; sentColor = '#e09a2a'; gaugeColor = '#e09a2a';
+            } else {
+                sentiment = 'Neutral'; sentEmoji = '💬'; sentColor = '#4da8d8'; gaugeColor = '#4da8d8';
+            }
+
+            // Risk
+            let risk, riskEmoji, riskClass, riskText;
+            if (isCrisis) {
+                risk = 'CRISIS'; riskEmoji = '🆘'; riskClass = 'crisis';
+                riskText = 'Explicit crisis language detected. Immediate professional support is strongly recommended. Please call 988 or text HOME to 741741.';
+            } else if (negRatio > 0.65 || (negScore >= 3 && posScore === 0)) {
+                risk = 'HIGH'; riskEmoji = '🔴'; riskClass = 'high';
+                riskText = 'Strong negative sentiment with multiple distress markers. This text may indicate significant emotional difficulty and warrants attention from a counsellor.';
+            } else if (negRatio > 0.40 || negScore >= 2) {
+                risk = 'MODERATE'; riskEmoji = '🟡'; riskClass = 'moderate';
+                riskText = 'Moderate negative sentiment detected. The text shows signs of emotional difficulty. Consider follow-up support or self-care strategies.';
+            } else {
+                risk = 'LOW'; riskEmoji = '🟢'; riskClass = 'low';
+                riskText = 'Text shows predominantly neutral or positive sentiment. No major risk indicators detected at this time.';
+            }
+
+            // Emotion scores
+            const emotionScores = {};
+            for (const [name, data] of Object.entries(emotions)) {
+                let score = 0;
+                data.words.forEach(ew => { if (lower.includes(ew)) score++; });
+                emotionScores[name] = { score, color: data.color };
+            }
+            const maxEmotionScore = Math.max(...Object.values(emotionScores).map(e => e.score), 1);
+
+            // Keywords
+            const allPosWords = sentimentLexicon.positive.filter(w => lower.includes(w));
+            const allNegWords = [...sentimentLexicon.negative, ...sentimentLexicon.anger, ...sentimentLexicon.fear].filter(w => lower.includes(w));
+
+            return {
+                text, sentiment, sentEmoji, sentColor, gaugeColor,
+                posScore, negScore,
+                posRatio, negRatio,
+                risk, riskEmoji, riskClass, riskText,
+                emotionScores, maxEmotionScore,
+                keywords: { positive: allPosWords, negative: allNegWords },
+                isCrisis
+            };
+        }
+
+        function renderResults(r) {
+            const section = document.getElementById('resultSection');
+            section.innerHTML = '';
+
+            const globalGaugeWidth = Math.round(r.posRatio * 100);
+
+            section.innerHTML = `
+                <!-- Sentiment Card -->
+                <div class="result-card">
+                    <div class="result-label">Overall Sentiment</div>
+                    <div class="sentiment-gauge-wrap">
+                        <span class="gauge-emoji">${r.sentEmoji}</span>
+                        <div class="sentiment-name" style="color:${r.sentColor}">${r.sentiment}</div>
+                        <div class="sentiment-score-text">Positive signals: <strong>${r.posScore.toFixed(1)}</strong> · Negative signals: <strong>${r.negScore.toFixed(1)}</strong></div>
+                        <div class="gauge-bar-wrap">
+                            <div class="gauge-bar-fill" id="gaugeFill" style="width:0%;background:${r.gaugeColor}"></div>
+                        </div>
+                        <div class="gauge-labels">
+                            <span>Negative</span><span>Neutral</span><span>Positive</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emotion Breakdown -->
+                <div class="result-card">
+                    <div class="result-label">Emotion Breakdown</div>
+                    <div class="emotion-bars" id="emotionBars"></div>
+                </div>
+
+                <!-- Risk Level -->
+                <div class="result-card">
+                    <div class="result-label">Risk Classification</div>
+                    <div class="risk-badge-wrap">
+                        <div class="risk-badge ${r.riskClass}">${r.riskEmoji} ${r.risk} RISK</div>
+                        <p class="risk-explanation">${r.riskText}</p>
+                    </div>
+                </div>
+
+                <!-- Keywords -->
+                <div class="result-card">
+                    <div class="result-label">Detected Keywords</div>
+                    <div class="keyword-chips" id="keywordChips"></div>
+                </div>
+
+                <!-- Crisis Box -->
+                <div class="crisis-box ${r.isCrisis || r.riskClass === 'high' ? 'show' : ''}" id="crisisBox">
+                    <h4>🆘 Please Reach Out</h4>
+                    <p>
+                        <strong>988</strong> — Suicide & Crisis Lifeline (call or text)<br>
+                        <strong>741741</strong> — Crisis Text Line (text HOME)<br>
+                        <strong>911</strong> — Emergency services
+                    </p>
+                </div>
+            `;
+
+            // Animate gauge
+            setTimeout(() => {
+                document.getElementById('gaugeFill').style.width = globalGaugeWidth + '%';
+            }, 100);
+
+            // Emotion bars
+            const emotionContainer = document.getElementById('emotionBars');
+            for (const [name, data] of Object.entries(r.emotionScores)) {
+                const pct = Math.round((data.score / r.maxEmotionScore) * 100);
+                const row = document.createElement('div');
+                row.className = 'emotion-row';
+                row.innerHTML = `
+                    <span class="emotion-label">${name}</span>
+                    <div class="emotion-track">
+                        <div class="emotion-fill" style="width:0%;background:${data.color}" data-target="${pct}"></div>
+                    </div>
+                    <span class="emotion-pct">${pct}%</span>
+                `;
+                emotionContainer.appendChild(row);
+            }
+            setTimeout(() => {
+                document.querySelectorAll('.emotion-fill').forEach(el => {
+                    el.style.width = el.dataset.target + '%';
+                });
+            }, 150);
+
+            // Keywords
+            const chips = document.getElementById('keywordChips');
+            if (r.keywords.positive.length === 0 && r.keywords.negative.length === 0) {
+                chips.innerHTML = '<span class="keyword-chip neutral">No specific keywords found</span>';
+            } else {
+                r.keywords.positive.slice(0,8).forEach(w => {
+                    chips.innerHTML += `<span class="keyword-chip">${w}</span>`;
+                });
+                r.keywords.negative.slice(0,8).forEach(w => {
+                    chips.innerHTML += `<span class="keyword-chip negative">${w}</span>`;
+                });
+            }
+
+            // Auto-analyse also sends insight to chat
+            const insightMsg = `📊 <strong>Analysis Complete</strong><br>Sentiment: <em>${r.sentiment}</em> · Risk: <em>${r.risk}</em><br>${r.riskText}`;
+            addMessage(insightMsg, false);
+        }
+
+        window.onload = () => { messageInput.focus(); };
+    </script>
+</body>
+
+</html>

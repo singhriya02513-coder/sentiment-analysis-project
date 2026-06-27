@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MentalHealth.AI – Outbreak Map</title>
+  <meta name="description" content="Geographic heatmap of mental health risk clustering across campus departments and hostels.">
+  <link rel="stylesheet" href="my.css">
+  <!-- Leaflet.js for the map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── MAP CONTAINER ── */
+    #campusMap {
+      width: 100%; height: 420px; border-radius: var(--radius);
+      border: 1px solid var(--border); z-index: 0; overflow: hidden;
+    }
+    /* Force Leaflet dark tiles */
+    .leaflet-container { background: #0a0e1a; font-family: 'Inter',sans-serif; }
+    .leaflet-popup-content-wrapper {
+      background: #0f1525 !important; border: 1px solid rgba(100,160,255,.25) !important;
+      border-radius: 10px !important; color: #e8f0ff !important;
+      box-shadow: 0 8px 32px rgba(0,0,0,.5) !important;
+    }
+    .leaflet-popup-tip { background: #0f1525 !important; }
+    .leaflet-popup-content { margin: 12px 16px !important; min-width: 160px; }
+    .popup-title { font-size: 13px; font-weight: 700; color: #e8f0ff; margin-bottom: 6px; }
+    .popup-row   { font-size: 11px; color: #8aa0cc; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+    .popup-row span:last-child { color: #e8f0ff; font-weight: 600; }
+
+    /* ── ZONE LEGEND ── */
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-top: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+    .legend-dot  { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── DEPT RISK LIST ── */
+    .dept-list { display: flex; flex-direction: column; gap: 10px; }
+    .dept-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: var(--radius2);
+      background: var(--card2); border: 1px solid var(--border);
+      transition: all .2s; cursor: default;
+    }
+    .dept-item:hover { border-color: var(--border2); transform: translateX(3px); }
+    .dept-icon  { font-size: 20px; width: 32px; text-align: center; flex-shrink: 0; }
+    .dept-info  { flex: 1; }
+    .dept-name  { font-size: 12px; font-weight: 700; color: var(--text); }
+    .dept-sub   { font-size: 10px; color: var(--text3); margin-top: 2px; }
+    .dept-bar   { height: 4px; border-radius: 2px; margin-top: 6px; transition: width 1.2s ease; }
+    .dept-badge { font-size: 11px; font-weight: 700; min-width: 36px; text-align: right; flex-shrink: 0; }
+
+    /* ── GRID ADJUSTMENT ── */
+    .map-grid    { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .dept-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .trend-grid  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+    /* ── HOTSPOT BADGE ── */
+    .hotspot-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 10px; font-weight: 700;
+      background: rgba(235,77,75,.15); color: var(--red);
+      border: 1px solid rgba(235,77,75,.3);
+      animation: glow 2s ease-in-out infinite;
+    }
+
+    /* ── MAP CONTROLS ── */
+    .map-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .map-mode-btn {
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text2); transition: all .2s; font-family: inherit;
+    }
+    .map-mode-btn.active { background: var(--grad1); color: #fff; border-color: transparent; }
+    .map-mode-btn:hover:not(.active)  { border-color: var(--border2); color: var(--text); }
+
+    /* ── PREDICTION CARD ── */
+    .pred-card {
+      background: linear-gradient(135deg, rgba(102,126,234,.08), rgba(118,75,162,.05));
+      border: 1px solid rgba(102,126,234,.2);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .pred-list { list-style: none; }
+    .pred-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(100,160,255,.05);
+      font-size: 12px; color: var(--text2); line-height: 1.5;
+    }
+    .pred-list li:last-child { border-bottom: none; }
+    .pred-list .pred-ico { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── CHART WRAP SMALL ── */
+    .chart-wrap-sm { position: relative; height: 160px; }
+    .chart-wrap-sm canvas { max-height: 160px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>MentalHealth.AI</h2>
+      <span class="sub">Risk Detection System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="icon">📊</span><span>Dashboard</span></a>
+      <a href="students.html"  class="nav-item"><span class="icon">🎓</span><span>Students</span></a>
+      <a href="alerts.html"    class="nav-item"><span class="icon">🚨</span><span>Alerts</span></a>
+      <a href="reports.html"   class="nav-item"><span class="icon">📈</span><span>Reports</span></a>
+      <div class="nav-section">Tools</div>
+      <a href="chatbot.html"   class="nav-item"><span class="icon">💬</span><span>AI Chatbot</span></a>
+      <a href="pridict.html"   class="nav-item active"><span class="icon">🗺️</span><span>Outbreak Map</span></a>
+      <a href="timeline.html"  class="nav-item"><span class="icon">📅</span><span>Timeline</span></a>
+      <div class="nav-section">Account</div>
+      <a href="profile.html"   class="nav-item"><span class="icon">👤</span><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-pill"><div class="pulse-dot"></div><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Mental Health Outbreak Map</h1>
+        <p>Geographic risk clustering & predictive hotspot detection across campus</p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-clock" id="clock">--:--:--</div>
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="window.location='alerts.html'">🔔<span class="badge" id="alertBadge">8</span></button>
+          <a href="profile.html"><div class="avatar-btn">RS</div></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="content fadeIn">
+      <div class="page-header">
+        <h2>Risk Outbreak Map 🗺️</h2>
+        <p>Identify mental health risk clusters with AI-driven predictive hotspot analysis across campus locations.</p>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="tl-stats" style="margin-bottom:20px;">
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">🔥</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--red)">4</div>
+            <div class="tl-stat-lbl">Active Hotspots</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">🏢</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--yellow)">12</div>
+            <div class="tl-stat-lbl">Zones Monitored</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">📈</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--orange)">+18%</div>
+            <div class="tl-stat-lbl">Risk Trend ↑</div>
+          </div>
+        </div>
+        <div class="tl-stat-card">
+          <div class="tl-stat-icon">🎯</div>
+          <div>
+            <div class="tl-stat-val" style="color:var(--green)">91%</div>
+            <div class="tl-stat-lbl">Prediction Acc.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAP + DEPT LIST -->
+      <div class="map-grid">
+        <div class="card" style="padding:16px;">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Campus Risk Map</span>
+              <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="hotspot-badge">🔥 4 Hotspots Active</span>
+                <span class="card-badge live">Live</span>
+              </div>
+            </div>
+            <div class="map-controls">
+              <button class="map-mode-btn active" onclick="setMode('risk',this)">Risk View</button>
+              <button class="map-mode-btn" onclick="setMode('heat',this)">Density</button>
+              <button class="map-mode-btn" onclick="setMode('predict',this)">Predict</button>
+            </div>
+          </div>
+          <div id="campusMap"></div>
+          <div class="map-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#eb4d4b;box-shadow:0 0 6px #eb4d4b;"></div>High Risk Zone</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f9ca24;"></div>Moderate Risk</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#43e97b;"></div>Low Risk</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#667eea;box-shadow:0 0 6px #667eea;"></div>Predicted Cluster</div>
+          </div>
+        </div>
+
+        <!-- DEPT LIST -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Department Risk Index</span>
+            <span class="card-badge warn">Ranked</span>
+          </div>
+          <div class="dept-list" id="deptList"></div>
+        </div>
+      </div>
+
+      <!-- 3 TREND CHARTS -->
+      <div class="trend-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Weekly Cluster Trend</span>
+            <span class="card-badge ai">AI</span>
+          </div>
+          <div class="chart-wrap-sm"><canvas id="clusterChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Risk by Zone Type</span>
+          </div>
+          <div class="chart-wrap-sm"><canvas id="zoneChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Risk Level Spread</span>
+          </div>
+          <div class="chart-wrap-sm"><canvas id="spreadChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- PREDICTIONS + HOTSPOT TABLE -->
+      <div class="dept-grid">
+        <div class="pred-card">
+          <div class="card-header" style="margin-bottom:12px;">
+            <span class="card-title">🤖 AI Predictive Insights</span>
+            <span class="card-badge ai">Model v2.4</span>
+          </div>
+          <ul class="pred-list">
+            <li><span class="pred-ico">🔮</span><span><strong style="color:var(--text)">Hostel Block C</strong> — 72% probability of forming a high-risk cluster within 48 hours based on isolation patterns.</span></li>
+            <li><span class="pred-ico">📉</span><span><strong style="color:var(--text)">Engineering Dept.</strong> — Exam period starting next week; model predicts 35% spike in anxiety cases.</span></li>
+            <li><span class="pred-ico">🌀</span><span><strong style="color:var(--text)">Social Media Spike</strong> — Unusual late-night posting cluster dected across Hostel A & B — monitoring intensified.</span></li>
+            <li><span class="pred-ico">✅</span><span><strong style="color:var(--text)">Arts Block</strong> — Risk decreasing. Counselor interventions showing measurable positive effect in 2 weeks.</span></li>
+            <li><span class="pred-ico">⚡</span><span><strong style="color:var(--text)">Weekend pattern</strong> — Historical data shows 40% more crisis events on Fri–Sun. Recommend on-call counselor.</span></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔥 Active Hotspot Zones</span>
+            <button class="btn btn-outline btn-sm" onclick="exportHotspots()">⬇ Export</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Zone</th><th>Level</th><th>Students</th><th>Trend</th></tr></thead>
+              <tbody id="hotspotTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── CLOCK ──
+function tick(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+tick(); setInterval(tick,1000);
+
+// ── MAP SETUP ──
+// Center on a generic campus-style location (IIT Delhi area as example)
+const map = L.map('campusMap', { zoomControl: true, scrollWheelZoom: false }).setView([28.545, 77.193], 15);
+
+// Dark tile layer
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '©OpenStreetMap ©CARTO',
+  subdomains: 'abcd', maxZoom: 19
+}).addTo(map);
+
+// ── ZONE DATA ──
+const zones = [
+  { name:'Hostel Block A', lat:28.548, lng:77.191, risk:'high',     students:42, color:'#eb4d4b', radius:80,  desc:'Isolation patterns, night posts' },
+  { name:'Hostel Block B', lat:28.546, lng:77.190, risk:'high',     students:38, color:'#eb4d4b', radius:75,  desc:'Peer conflict detected' },
+  { name:'Hostel Block C', lat:28.543, lng:77.192, risk:'moderate', students:29, color:'#f9ca24', radius:65,  desc:'Anxiety, fatigue signals' },
+  { name:'Engineering Dept.', lat:28.545, lng:77.195, risk:'high',  students:61, color:'#eb4d4b', radius:90,  desc:'Exam-stress spike' },
+  { name:'Library',        lat:28.547, lng:77.193, risk:'moderate', students:21, color:'#f9ca24', radius:55,  desc:'Sleep disruption signals' },
+  { name:'Arts Block',     lat:28.541, lng:77.194, risk:'low',      students:15, color:'#43e97b', radius:50,  desc:'Stable, improving trend' },
+  { name:'Science Block',  lat:28.549, lng:77.196, risk:'moderate', students:33, color:'#f9ca24', radius:60,  desc:'Moderate anxiety cluster' },
+  { name:'Sports Complex', lat:28.542, lng:77.190, risk:'low',      students:8,  color:'#43e97b', radius:45,  desc:'Low risk, active lifestyle' },
+  { name:'Admin Block',    lat:28.550, lng:77.192, risk:'low',      students:6,  color:'#43e97b', radius:40,  desc:'Minimal signals detected' },
+  { name:'Canteen Area',   lat:28.544, lng:77.197, risk:'moderate', students:24, color:'#f9ca24', radius:55,  desc:'Stress eating patterns noted' },
+  { name:'Medical Centre', lat:28.546, lng:77.188, risk:'low',      students:11, color:'#43e97b', radius:42, desc:'Under professional care' },
+  { name:'Predicted Zone', lat:28.540, lng:77.193, risk:'predict',  students:0,  color:'#667eea', radius:70,  desc:'AI: 72% cluster probability' },
+];
+
+let circleRefs = [];
+
+function addZones(){
+  circleRefs.forEach(c => map.removeLayer(c));
+  circleRefs = [];
+  zones.forEach(z => {
+    const c = L.circle([z.lat, z.lng], {
+      color: z.color, fillColor: z.color,
+      fillOpacity: z.risk === 'predict' ? 0.12 : 0.22,
+      weight: z.risk === 'predict' ? 2 : 1.5,
+      radius: z.radius,
+      dashArray: z.risk === 'predict' ? '6,4' : null
+    }).addTo(map);
+
+    const badge = z.risk === 'high' ? '🔴 HIGH' : z.risk === 'moderate' ? '🟡 MODERATE' : z.risk === 'predict' ? '🔵 PREDICTED' : '🟢 LOW';
+    c.bindPopup(`
+      <div class="popup-title">${z.name}</div>
+      <div class="popup-row"><span>Risk Level</span><span>${badge}</span></div>
+      <div class="popup-row"><span>Students</span><span>${z.students || 'N/A'}</span></div>
+      <div class="popup-row"><span>Signal</span><span style="color:#8aa0cc;max-width:140px;">${z.desc}</span></div>
+    `);
+    circleRefs.push(c);
+  });
+}
+
+addZones();
+
+let currentMode = 'risk';
+function setMode(mode, btn){
+  currentMode = mode;
+  document.querySelectorAll('.map-mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Adjust circle opacity based on mode
+  circleRefs.forEach((c,i) => {
+    const z = zones[i];
+    if(mode === 'heat'){
+      c.setStyle({ fillOpacity: z.students > 40 ? 0.45 : z.students > 20 ? 0.3 : 0.15, weight: 0 });
+    } else if(mode === 'predict'){
+      const isPred = z.risk === 'predict';
+      c.setStyle({ fillOpacity: isPred ? 0.35 : 0.08, weight: isPred ? 2.5 : 0.5, dashArray: '6,4' });
+    } else {
+      c.setStyle({ fillOpacity: z.risk === 'predict' ? 0.12 : 0.22, weight: z.risk === 'predict' ? 2 : 1.5, dashArray: z.risk === 'predict' ? '6,4' : null });
+    }
+  });
+}
+
+// ── DEPT LIST ──
+const depts = [
+  { icon:'🏗️', name:'Engineering Dept.',  sub:'61 students monitored', pct:82, color:'var(--red)',    badge:'HIGH',  badgeClass:'high' },
+  { icon:'🏠', name:'Hostel Block A',       sub:'42 students monitored', pct:76, color:'var(--red)',    badge:'HIGH',  badgeClass:'high' },
+  { icon:'🏠', name:'Hostel Block B',       sub:'38 students monitored', pct:71, color:'#f0932b',       badge:'HIGH',  badgeClass:'high' },
+  { icon:'📚', name:'Library',              sub:'21 students monitored', pct:52, color:'var(--yellow)', badge:'MOD',   badgeClass:'moderate' },
+  { icon:'🔬', name:'Science Block',        sub:'33 students monitored', pct:48, color:'var(--yellow)', badge:'MOD',   badgeClass:'moderate' },
+  { icon:'🍽️', name:'Canteen Area',         sub:'24 students monitored', pct:44, color:'var(--yellow)', badge:'MOD',   badgeClass:'moderate' },
+  { icon:'🎨', name:'Arts Block',           sub:'15 students monitored', pct:18, color:'var(--green)',  badge:'LOW',   badgeClass:'low' },
+  { icon:'⚽', name:'Sports Complex',       sub:'8 students monitored',  pct:11, color:'var(--green)',  badge:'LOW',   badgeClass:'low' },
+];
+
+const deptList = document.getElementById('deptList');
+depts.forEach(d => {
+  deptList.innerHTML += `
+    <div class="dept-item">
+      <div class="dept-icon">${d.icon}</div>
+      <div class="dept-info">
+        <div class="dept-name">${d.name}</div>
+        <div class="dept-sub">${d.sub}</div>
+        <div class="progress">
+          <div class="progress-fill dept-bar" style="width:${d.pct}%;background:${d.color};"></div>
+        </div>
+      </div>
+      <div class="dept-badge"><span class="pill ${d.badgeClass}">${d.badge}</span></div>
+    </div>`;
+});
+
+// ── HOTSPOT TABLE ──
+const hotspots = [
+  { zone:'Engineering Dept.', level:'HIGH',     students:61, trend:'↑ +12%' },
+  { zone:'Hostel Block A',    level:'HIGH',     students:42, trend:'↑ +8%' },
+  { zone:'Hostel Block B',    level:'HIGH',     students:38, trend:'↑ +6%' },
+  { zone:'Hostel Block C',    level:'MODERATE', students:29, trend:'→ 0%' },
+  { zone:'Library',           level:'MODERATE', students:21, trend:'↑ +3%' },
+  { zone:'Predicted Zone',    level:'PREDICT',  students:'TBD', trend:'⚡ AI' },
+];
+const tbody = document.getElementById('hotspotTable');
+hotspots.forEach(h => {
+  const cls = h.level === 'HIGH' ? 'high' : h.level === 'MODERATE' ? 'moderate' : 'low';
+  const trendColor = h.trend.includes('↑') ? 'var(--red)' : h.trend.includes('↓') ? 'var(--green)' : h.trend.includes('AI') ? 'var(--primary)' : 'var(--text3)';
+  tbody.innerHTML += `<tr>
+    <td><strong style="color:var(--text)">${h.zone}</strong></td>
+    <td><span class="pill ${cls}">${h.level}</span></td>
+    <td>${h.students}</td>
+    <td style="color:${trendColor};font-weight:600;">${h.trend}</td>
+  </tr>`;
+});
+
+// ── CHARTS ──
+const chartDefaults = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{ labels:{ color:'#8aa0cc', font:{ size:10 } } } },
+  scales:{
+    x:{ ticks:{ color:'#4a6080', font:{size:10} }, grid:{ color:'rgba(100,160,255,.06)' } },
+    y:{ ticks:{ color:'#4a6080', font:{size:10} }, grid:{ color:'rgba(100,160,255,.06)' } }
+  }
+};
+
+// Cluster line chart
+new Chart(document.getElementById('clusterChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [
+      { label:'High Clusters', data:[2,3,2,4,4,3,4], borderColor:'rgba(235,77,75,.9)', backgroundColor:'rgba(235,77,75,.1)', tension:.4, fill:true, pointRadius:3 },
+      { label:'Moderate',      data:[5,6,5,7,6,4,5], borderColor:'rgba(249,202,36,.8)', backgroundColor:'rgba(249,202,36,.08)', tension:.4, fill:true, pointRadius:3 },
+    ]
+  },
+  options: { ...chartDefaults }
+});
+
+// Zone bar chart
+new Chart(document.getElementById('zoneChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Hostel','Academic','Library','Sports','Admin'],
+    datasets: [{ label:'Risk Score', data:[78,82,52,18,14],
+      backgroundColor:['rgba(235,77,75,.75)','rgba(235,77,75,.75)','rgba(249,202,36,.75)','rgba(67,233,123,.75)','rgba(67,233,123,.75)'],
+      borderRadius: 5, borderWidth: 0
+    }]
+  },
+  options: { ...chartDefaults, plugins:{ legend:{ display:false } } }
+});
+
+// Spread donut
+new Chart(document.getElementById('spreadChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['High Risk','Moderate','Low Risk','Predicted'],
+    datasets:[{ data:[141,107,40,0], borderWidth:0, hoverOffset:6,
+      backgroundColor:['rgba(235,77,75,.85)','rgba(249,202,36,.85)','rgba(67,233,123,.85)','rgba(102,126,234,.85)']
+    }]
+  },
+  options:{ cutout:'65%', plugins:{ legend:{ labels:{ color:'#8aa0cc', font:{size:10} } } }, animation:{ animateRotate:true } }
+});
+
+// ── EXPORT ──
+function exportHotspots(){
+  const rows = [['Zone','Level','Students','Trend']];
+  hotspots.forEach(h => rows.push([h.zone, h.level, h.students, h.trend]));
+  const csv = rows.map(r => r.map(c=>`"${c}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hotspot_export.csv';
+  a.click();
+  showToast('success','✅ Export Ready','Hotspot data exported as CSV.');
+}
+
+function showToast(type, title, msg){
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<div class="toast-icon">${type==='success'?'✅':'⚠️'}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+}
+
+// ── LIVE PULSE: update map circles every 20s ──
+setInterval(()=>{
+  const idx = Math.floor(Math.random() * (zones.length - 1));
+  const z = zones[idx];
+  // Simulate small radius pulse
+  circleRefs[idx].setRadius(z.radius * 1.1);
+  setTimeout(() => circleRefs[idx].setRadius(z.radius), 800);
+}, 20000);
+
+</script>
+</body>
+</html>
